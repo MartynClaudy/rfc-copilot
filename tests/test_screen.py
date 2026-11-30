@@ -33,3 +33,8 @@ def test_ac49_sc11_guide_screen_reviewed_and_passed():
 def test_ac51_sc12_ambiguous_dong_screen_reviewed_and_passed():
     review = _passed("SC-12")
     assert "은평구" in review and "강남구" in review
+
+
+def test_ac17_sc02_no_data_screen_reviewed_and_passed():
+    review = _passed("SC-02")
+    assert "해당 조건의 거래 데이터가 없습니다" in review

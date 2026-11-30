@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:b8d6a130-d2b8-5090-bd36-ffd63adaf56b",
+  "serialNumber": "urn:uuid:00769ea6-8d95-5fd1-9e5a-9fe9bd093ddd",
   "version": 1,
   "metadata": {
     "tools": {
@@ -157,7 +157,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "e3d0d78f87f33c5bf052069e278bc0989b14054ae67e6ed5a9d952bd2df97d0c"
+          "content": "5f33163b6fdad3963b62d09d6e0bb38df2963d121254dcc4d4cea339dc8d8c95"
         }
       ],
       "pedigree": {
@@ -222,7 +222,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "f7aedc716a9f8958d77cc329645eed980be6049b69468f9560b12e4b5e1d1772"
+          "content": "6b739cfa06a3fab8c4bb89a0029421573cc4b849a3a94c125030b92d92c66ef9"
         }
       ],
       "pedigree": {
@@ -284,6 +284,12 @@
           }
         }
       ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2ebfb356e36d3cf65648b751da2cbf1e0e23b926a2be7f3609104d76fc02a354"
+        }
+      ],
       "pedigree": {
         "ancestors": [
           {
@@ -304,7 +310,7 @@
         },
         {
           "name": "rfc:status",
-          "value": "planned"
+          "value": "present"
         },
         {
           "name": "rfc:owner",
@@ -405,7 +411,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "709c6c9ce81546b03d70a963f3b247e70b3a01997efe777ca6cc5986b56026e2"
+          "content": "cdc5aa96e6e194d69c34823d6088c854ef0f4e59b78f3e2b4f4ddb758741f339"
         }
       ],
       "properties": [
@@ -503,7 +509,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "feb68523250c79cf2ff1c7aa89a0a911ee516f5a2cf532d0b3d1b556b7115a90"
+          "content": "ba511a0b1e2db9a5cf22d80e072ea4de536e2b7108baef47f72b2d658ef52fbf"
         }
       ],
       "pedigree": {
@@ -1449,6 +1455,12 @@
           }
         }
       ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f1092c2a1eb43776b323ed09ab6649541df74e941cce0fc2f8b5f17ca6dd7e41"
+        }
+      ],
       "properties": [
         {
           "name": "rfc:layer",
@@ -1456,7 +1468,7 @@
         },
         {
           "name": "rfc:status",
-          "value": "planned"
+          "value": "present"
         },
         {
           "name": "rfc:owner",
@@ -1600,6 +1612,12 @@
           }
         }
       ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "cfac089200e24b11791295d6b27dd6c75909e68586a76abc029babc360e8807a"
+        }
+      ],
       "properties": [
         {
           "name": "rfc:layer",
@@ -1607,7 +1625,7 @@
         },
         {
           "name": "rfc:status",
-          "value": "planned"
+          "value": "present"
         },
         {
           "name": "rfc:owner",
@@ -1624,6 +1642,10 @@
         {
           "name": "rfc:rc",
           "value": "RC-08"
+        },
+        {
+          "name": "rfc:paths",
+          "value": "services/rag/retriever.py"
         }
       ]
     },
@@ -2874,7 +2896,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "6d9e2cc54c42ccb155480b2b111c232f24620c3f3b29d62c4167ed1deb588546"
+          "content": "314d75b6db999b5c65541ced0af6918b550c3cfe797932bb7a424370b3763fb4"
         }
       ],
       "properties": [

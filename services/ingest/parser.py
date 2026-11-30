@@ -58,6 +58,15 @@ def parse_trade_xml(xml_text: str) -> list[dict]:
     return [{child.tag: (child.text or "").strip() for child in item} for item in root.iter("item")]
 
 
+def parse_trade_page(xml_text: str) -> tuple[list[dict], int]:
+    """응답 1쪽을 (item 목록, totalCount)로 바꾼다. 페이지 넘김 판단용. 오류 처리는 parse_trade_xml 과 같다."""
+    items = parse_trade_xml(xml_text)
+    if not items:
+        return [], 0
+    total = ET.fromstring(xml_text).findtext("body/totalCount") or str(len(items))
+    return items, int(total) if total.strip().isdigit() else len(items)
+
+
 def normalize_trade(item: dict, kind: str = "trade") -> dict:
     """item 1건을 mart.trades 행으로 정규화한다(원 단위 정수, ㎡·평, 해제·토지임대부 표시, 거래일)."""
     area = float(item["excluUseAr"])

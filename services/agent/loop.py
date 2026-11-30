@@ -28,6 +28,13 @@ TOOL_SPECS = [{
                                     "ym_from": {"type": "string"}, "ym_to": {"type": "string"},
                                     "kind": {"enum": ["trade", "rent"]},
                                     "area_min": {"type": "number"}, "area_max": {"type": "number"}}},
+}, {
+    "name": "rag_search",
+    "description": "BM25·벡터 하이브리드 검색으로 근거 카드 최대 8건(출처·기준월·카드 ID)을 찾는다. 카드의 숫자는 답변에 쓰지 않는다.",
+    "input_schema": {"type": "object", "required": ["query"],
+                     "properties": {"query": {"type": "string"}, "region": {"type": "string"},
+                                    "period": {"type": "array", "items": {"type": "string"}},
+                                    "type": {"type": "string"}}},
 }]
 
 
@@ -37,15 +44,20 @@ class Toolbox:
 
     store: DealStore
     today: dt.date
+    retriever: object | None = None   # services.rag.retriever.Retriever — 없으면 rag_search 는 허용목록에서 빠진다
 
     def names(self) -> set[str]:
-        """허용된 도구 이름."""
-        return {spec["name"] for spec in TOOL_SPECS}
+        """허용된 도구 이름(검색기가 없으면 deal_facts 만)."""
+        return {spec["name"] for spec in TOOL_SPECS if spec["name"] != "rag_search" or self.retriever is not None}
 
     def call(self, name: str, args: dict) -> dict:
         """도구를 실행한다. 허용목록 검사는 루프가 먼저 한다."""
         if name == "deal_facts":
             return self.store.deal_facts(**args)
+        if name == "rag_search" and self.retriever is not None:
+            period = tuple(args["period"]) if args.get("period") else None
+            return self.retriever.rag_search(args["query"], region=args.get("region"), period=period,
+                                             type=args.get("type"))
         raise KeyError(name)
 
 
@@ -116,6 +128,7 @@ def run_turn(question: str, model, toolbox: Toolbox, on_event: Callable[[dict], 
         if facts is not None:
             citations.append({"source": facts["source"], "base_month": facts["base_month"],
                               "fetched_at": toolbox.today.isoformat(), "kind": "official",
+                              "batch_ids": facts.get("batch_ids", []),
                               "ref": "deal_facts:" + json.dumps(facts["query"], sort_keys=True, ensure_ascii=False)})
         return TurnResult("done", text=text, citations=citations, iterations=i, facts=facts)
     return fail("loop_limit", f"반복 한도 {MAX_ITERS}회에 도달해 멈췄습니다", "질문을 나눠 다시 물어봐 주세요",

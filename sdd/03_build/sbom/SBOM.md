@@ -7,13 +7,13 @@
 
 | 층 | 의미 | present | planned | decision-pending | forbidden | 계 |
 |---|---|---|---|---|---|---|
-| SVC | 자체 서비스 코드 | 8 | 8 | 0 | 2 | 18 |
+| SVC | 자체 서비스 코드 | 9 | 7 | 0 | 2 | 18 |
 | LIB | 서드파티 라이브러리·런타임 | 1 | 8 | 0 | 0 | 9 |
-| AI | AI 모델·프롬프트·설정 | 0 | 8 | 3 | 1 | 12 |
+| AI | AI 모델·프롬프트·설정 | 2 | 6 | 3 | 1 | 12 |
 | DAT | 데이터 원천·참조 데이터 | 2 | 3 | 4 | 7 | 16 |
 | PLT | 클라우드·외부 서비스 | 0 | 18 | 1 | 0 | 19 |
 | DEV | 개발·검증·전달 도구 | 9 | 10 | 0 | 0 | 19 |
-| **계** | | **20** | **55** | **8** | **10** | **93** |
+| **계** | | **23** | **52** | **8** | **10** | **93** |
 
 ## 2. 역할 × 층 (구성요소 수, 금지 포함)
 
@@ -37,7 +37,7 @@
 | SVC-02 | 출처 레지스트리 ALLOWED_SOURCES·admit() | — | 0.1.0-dev | RFC 팀 | LicenseRef-internal | present | `data-dev` | P1-S4 | — |
 | SVC-03 | 수집기(실거래가·정책브리핑) | RC-10 | — | RFC 팀 | LicenseRef-internal | present | `data-dev` | P4-S1·S7 | — |
 | SVC-04 | 정형 수치 도구 deal_facts·verify_answer·응답 정책 | RC-05 | — | RFC 팀 | LicenseRef-internal | present | `db-dev` | P4-S2·S6 | — |
-| SVC-05 | 하이브리드 검색(카드·BM25·벡터·RRF·리랭커) | RC-08 | — | RFC 팀 | LicenseRef-internal | planned | `ai-dev` | P4-S3~S5 | — |
+| SVC-05 | 하이브리드 검색(카드·BM25·벡터·RRF·리랭커) | RC-08 | — | RFC 팀 | LicenseRef-internal | present | `ai-dev` | P4-S3~S5 | — |
 | SVC-06 | 가드레일 L1~L4(GR-01~13)·구조화 에러 | RC-07 | — | RFC 팀 | LicenseRef-internal | planned | `ai-dev` | P5-S1 | — |
 | SVC-07 | 에이전트 루프·메모리·L5 감시·L6 이관 | RC-03·RC-04·RC-05·RC-12 | — | RFC 팀 | LicenseRef-internal | present | `ai-dev` | P5-S2 | — |
 | SVC-08 | 모델 라우터 | RC-06 | — | RFC 팀 | LicenseRef-internal | planned | `ai-dev` | P5-S3 | — |
@@ -70,10 +70,10 @@
 |---|---|---|---|---|---|---|---|---|---|
 | AI-01 | 매니지드 LLM 등급 mini·mid·large(Azure OpenAI 배포, 라우터가 등급→배포 매핑) | RI-04·RI-05·RC-06 | 배포 이름 미정(P7) | Microsoft Azure OpenAI | Azure OpenAI 서비스 약관 | planned | `ai-dev` | P5-S3·P7 | — |
 | AI-02 | 자체 호스팅 small 모델(민감 요청 전용) | RI-06 | 모델 미정 | 미정 | 미정 — 선정 시 확인 | planned | `ai-dev` | P5-S3·P7 | — |
-| AI-03 | HashingEmbedder(문자 n-gram 해시, 결정적, 시험·D5 이전 기본값) | RC-08 | hash-ngram-256 | RFC 팀 | LicenseRef-internal | planned | `ai-dev` | P4-S4 | — |
+| AI-03 | HashingEmbedder(문자 n-gram 해시, 결정적, 시험·D5 이전 기본값) | RC-08 | hash-ngram-256 | RFC 팀 | LicenseRef-internal | present | `ai-dev` | P4-S4 | — |
 | AI-04 | BGE-M3 다국어 임베딩(자체 호스팅 후보) | RC-08 | — | BAAI | MIT | decision-pending | `ai-dev` | P8-S2 | D5 |
 | AI-05 | 관리형 임베딩(같은 Azure 테넌트) | RI-04 | — | Microsoft Azure OpenAI | Azure OpenAI 서비스 약관 | decision-pending | `ai-dev` | P8-S2 | D5 |
-| AI-06 | 결정적 어휘 중첩 리랭커(상위 30→8) | RC-08 | — | RFC 팀 | LicenseRef-internal | planned | `ai-dev` | P4-S5 | — |
+| AI-06 | 결정적 어휘 중첩 리랭커(상위 30→8) | RC-08 | — | RFC 팀 | LicenseRef-internal | present | `ai-dev` | P4-S5 | — |
 | AI-07 | 교차 인코더 리랭커(2단계) | RC-08 | — | 미정 | 미정 — 선정 시 확인 | decision-pending | `ai-dev` | 2단계 | D5 이후 |
 | AI-08 | 시스템 프롬프트 chat-agent@1.0.0(L0 정책) | RC-03 | 1.0.0 | RFC 팀 | LicenseRef-internal | planned | `ai-dev` | P5-S1 | — |
 | AI-09 | 라우팅 규칙 routing_rules.yaml(v3) | RC-06 | v3 | RFC 팀 | LicenseRef-internal | planned | `ai-dev` | P5-S3 | — |

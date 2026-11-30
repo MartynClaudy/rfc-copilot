@@ -33,6 +33,9 @@ _FACT_SQL = {
     "median": f"SELECT amount_won FROM trades WHERE {_WHERE} AND is_cancelled = 0 AND land_leasehold = 0 "
               "ORDER BY amount_won LIMIT 1 OFFSET :offset",
     "cancelled": f"SELECT COUNT(*) FROM trades WHERE {_WHERE} AND is_cancelled = 1 LIMIT 1",
+    # 계보: 이 집계에 들어간 행의 batch_id(응답 → 원천 파일 역추적, AC-10 · PPT 63장)
+    "batches": f"SELECT DISTINCT batch_id FROM trades WHERE {_WHERE} AND is_cancelled = 0 AND land_leasehold = 0 "
+               "ORDER BY batch_id LIMIT 200",
 }
 _HASH_FIELDS = ("kind", "region_code", "umd_nm", "jibun", "complex_name", "area_m2", "floor", "deal_date",
                 "amount_won")
@@ -86,6 +89,18 @@ class DealStore:
                 return rows
             offset += 200
 
+    def card_rows(self, kind: str = "trade") -> list[tuple]:
+        """카드화용 행(토지임대부 제외): (시군구, 법정동, 단지, ㎡, 계약년월, 원, 해제 여부). 카드 숫자는 설명용이다."""
+        return self._paged("SELECT region_code, umd_nm, complex_name, area_m2, deal_ym, amount_won, is_cancelled "
+                           "FROM trades WHERE kind = :kind AND land_leasehold = 0 "
+                           "ORDER BY region_code, umd_nm, complex_name, area_m2, deal_ym, amount_won, row_hash",
+                           {"kind": kind})
+
+    def batch_ids_for(self, lawd_cd: str, deal_ym: str) -> list[str]:
+        """시군구·계약년월 행의 batch_id 목록(계보 확인용)."""
+        return [r[0] for r in self._paged("SELECT DISTINCT batch_id FROM trades WHERE region_code = :c AND "
+                                          "deal_ym = :ym ORDER BY batch_id", {"c": lawd_cd, "ym": deal_ym})]
+
     def dong_counts(self, kind: str = "trade") -> list[tuple[str, str, int]]:
         """(시군구 코드, 법정동, 집계 대상 거래 수) 목록 — 질문 가이드·질의 분해의 법정동 원천(AC-49·50)."""
         return self._paged("SELECT region_code, umd_nm, COUNT(*) FROM trades WHERE kind = :kind AND umd_nm <> '' "
@@ -122,11 +137,12 @@ class DealStore:
         median = None
         if cnt:
             median = self.conn.execute(_FACT_SQL["median"], {**p, "offset": (cnt - 1) // 2}).fetchone()[0]
+        batch_ids = [r[0] for r in self.conn.execute(_FACT_SQL["batches"], p)]
         return {
             "query": {"lawd_cd": lawd_cd, "umd": umd, "ym_from": ym_from, "ym_to": ym_to, "kind": kind,
                       "area_min": float(area_min), "area_max": float(area_max)},
             "count": cnt, "median_won": median, "min_won": lo, "max_won": hi,
-            "cancelled_count": cancelled, "no_data": cnt == 0,
+            "cancelled_count": cancelled, "no_data": cnt == 0, "batch_ids": batch_ids,
             "source": SOURCE_MOLIT,
             "base_month": f"{_ym_label(ym_from)}~{_ym_label(ym_to)}",
         }

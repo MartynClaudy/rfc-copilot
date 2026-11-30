@@ -21,7 +21,7 @@
 | SC | 결과 유형 | 질문·조작 | 화면 기대(data-testid) | 관련 AC | 슬라이스 | 상태 |
 |---|---|---|---|---|---|---|
 | **SC-01** | 정상 답(시세) | "개포동 30평대 요즘 매매가 알려줘" | `agent-chip`=deal_facts → `msg-text`에 건수·중위·최저·최고·해제 → `citation-chip[data-kind=official]`(출처·기준월·조회일) → `stream-done` | AC-33·39·14·15·18 | S1 | **PASS** — [evidence/SC-01](../../04_verify/evidence/SC-01/review.md) |
-| SC-02 | 답 없음(데이터 없음) | "개포동 30평대 2025년 1~3월 매매가"(픽스처에 없음) | "해당 조건의 거래 데이터가 없습니다" + 조건 완화 제안, 금액 0개, 오류 상자 없음 | AC-12·17 | S2 | 계획 |
+| **SC-02** | 답 없음(데이터 없음) | "대치동 20평대 요즘 매매가 알려줘"(가상 데이터에 0건) | "해당 조건의 거래 데이터가 없습니다" + 조건 완화 제안, 금액 0개, 오류 상자 없음 | AC-12·17 | S2 | **PASS** — [evidence/SC-02](../../04_verify/evidence/SC-02/review.md) |
 | SC-03 | 차단(근거 없는 숫자) | 시험 모델이 deal_facts 없이 숫자 답을 내는 경우 | `chat-error[role=alert]`에 `guardrail_blocked GR-12`, 답변 텍스트 비어 있음 | AC-35 | S3 | 계획 |
 | SC-04 | 차단(입력 초과) | 4,001자 입력 | `chat-error`에 `GR-01` | AC-26 | S3 | 계획 |
 | SC-05 | 답 없음(지원 밖) | "청약 가점 계산해줘"(정책 Q&A 전) | 지원 범위 안내, 숫자 0개 | AC-30 | S3 | 계획 |
@@ -64,4 +64,4 @@
 
 ## 4. AC ↔ 시험 추적
 
-표를 손으로 적지 않습니다. 현재 상태는 `python sdd/99_toolchain/01_automation/trace_lint.py`가 정본입니다(2026-11-30: AC 51 · covered 27 · pending 24 · 고아 0).
+표를 손으로 적지 않습니다. 현재 상태는 `python sdd/99_toolchain/01_automation/trace_lint.py`가 정본입니다(2026-11-30 S2 후: AC 51 · covered 35 · pending 16 · 고아 0).

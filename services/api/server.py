@@ -21,6 +21,8 @@ from typing import Callable
 from services.agent import guide, loop
 from services.agent.fake_model import FakeModel
 from services.facts.store import DealStore, load_fixtures
+from services.rag.cards import cards_from_store
+from services.rag.retriever import Retriever
 
 ROOT = Path(__file__).resolve().parents[2]
 WEB_INDEX = ROOT / "services" / "web" / "index.html"
@@ -83,7 +85,7 @@ def build_server(host: str = "127.0.0.1", port: int = 8787, today: dt.date | Non
     if store is None:
         store = DealStore(":memory:")
         load_fixtures(store, FIXTURES)
-    toolbox = loop.Toolbox(store=store, today=today)
+    toolbox = loop.Toolbox(store=store, today=today, retriever=Retriever(cards_from_store(store, today)))
     model = FakeModel(today=today, dong_index=store.dong_index())
 
     class Handler(BaseHTTPRequestHandler):
