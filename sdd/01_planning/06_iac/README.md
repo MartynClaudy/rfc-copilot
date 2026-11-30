@@ -5,7 +5,7 @@
 | RFC-IAC-01 | P7-S1 · IaC 명세(슬라이스 S6) | 2026-11-30 | PPT 8·14·21장 · ADR-101~105 | 초안 |
 
 > 실제 코드는 `infra/`(Bicep, 리소스 그룹 범위)입니다. 원칙: VNet 서브넷 4개 · Private Endpoint 5개 · 공용 접근 0개 · 앱은 관리 ID(uami)로 키 없이 접근(PPT 8·14장).
-> 로컬 검증(build · lint)까지만 끝났습니다. Azure 구독에 접속하는 what-if · provision 은 아직 실행하지 않았습니다(사용자 승인 대상).
+> build · lint 와 what-if(사용자 승인, 2026-11-30)까지 끝났습니다. 실제 provision 은 아직 실행하지 않았습니다(사용자 승인 대상). 결과는 §8.
 
 ## 1. 파일 구성
 
@@ -66,7 +66,7 @@
 | (PE 아님) | RI-08 PostgreSQL | 서브넷 위임 | privatelink.postgres.database.azure.com |
 
 6개 영역 모두 VNet 링크(자동 등록 끔). 각 PE 는 `privateDnsZoneGroups` 로 A 레코드를 자동 등록합니다.
-검증 항목: VNet 주입 PostgreSQL 의 사설 DNS 영역은 이름이 `.postgres.database.azure.com` 으로 끝나야 합니다. PPT 정본 이름(privatelink.…)을 그대로 쓰며, what-if 단계에서 수락 여부를 확인합니다.
+검증 항목: VNet 주입 PostgreSQL 의 사설 DNS 영역은 이름이 `.postgres.database.azure.com` 으로 끝나야 합니다. PPT 정본 이름(privatelink.…)을 그대로 쓰며, what-if 사전 검증은 통과했습니다(실제 서버 생성 시 최종 확인).
 
 ## 4. 역할 할당(최소 권한, 리소스 범위, 주체 = uami)
 
@@ -132,4 +132,12 @@ Windows 콘솔(cp949)에서 `--stdout` 을 쓰면 한글 설명 때문에 Azure 
 | 인코딩 | `infra/` 12개 파일 | UTF-8(BOM 없음) · LF |
 
 과정 기록: 첫 빌드에서 `BCP037`(ACR `anonymousPullEnabled` 가 API 2023-07-01 에 없음) 경고 1건 → 속성 제거(기본값이 꺼짐)로 해결. 이후 경고 0.
-미실행: what-if · provision(사용자 승인 대상).
+### what-if(Azure, 2026-11-30, 사용자 승인)
+- 대상: 리소스 그룹 `rfc-dev-rg`(koreacentral, 태그 team·week·owner — what-if 를 위해 빈 그룹만 사용자 승인으로 생성) · `infra/main.dev.bicepparam` + 명령줄 `enableApim=false`(게시자 이메일 미정이라 이번 범위에서 제외)
+- 결과: `status Succeeded` · Create 53 · Delete 0 · Modify 0 · **Unsupported 6** → `whatif_gate.py` PASS(삭제 0건)
+- Unsupported 6건 = §4 역할 할당 6개. 이름이 배포 시점의 uami `principalId` 로 정해져 what-if 가 미리 계산하지 못한다(Azure what-if 의 알려진 한계). 실제 배포 후 `az role assignment list --assignee <uami>` 로 6개를 확인한다.
+- 속성 확인(what-if after 값): Redis·OpenAI·ACR·PostgreSQL·Key Vault·Search·Storage 7개 모두 공용 접근 Disabled, OpenAI·Search 로컬 인증 끔, Storage 공유 키 끔, ACR 관리자 끔, Key Vault RBAC. Web App·스테이징 슬롯 httpsOnly · TLS 1.2 · FTPS 끔 · route all · ACR 관리 ID pull. Container Apps 환경은 내부(internal) VNet. 태그 누락은 태그를 지원하지 않는 확장 자원(diagnosticSettings 3·budget 1)뿐.
+- what-if 로 드러난 열린 경로: ① Web App·슬롯에 공용 접근 제한이 없다(릴리스 스모크가 GitHub 호스티드 러너에서 `*-staging.azurewebsites.net` 을 부르므로 지금 구조에선 필요) ② App Insights·Log Analytics 공용 수집(AMPLS 결정 대기). 두 건 모두 결정 항목으로 `04_verify/gates_status.md` 잔여 위험에 올렸다.
+- 원본 what-if JSON 은 구독 ID 가 들어 있어 저장소에 남기지 않았다.
+
+미실행: provision(사용자 승인 대상) · APIM 포함 what-if(게시자 이메일 결정 후).
