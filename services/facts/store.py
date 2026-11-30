@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import hashlib
 import sqlite3
+import threading
 from pathlib import Path
 
 from services.ingest import parser
@@ -52,6 +53,7 @@ class DealStore:
         """저장소를 연다(기본: 메모리). check_same_thread=False 는 로컬 HTTP 서버의 스레드 공유용."""
         self.conn = sqlite3.connect(path, check_same_thread=False)
         self.conn.execute(_SCHEMA)
+        self.lock = threading.RLock()   # 연결 하나를 여러 스레드(보고서 분석가·HTTP 요청)가 함께 쓰므로 직렬화한다
 
     def ingest_xml(self, xml_text: str, batch_id: str, kind: str = "trade") -> int:
         """응답 1건을 파싱·정규화해 upsert 한다. 같은 응답을 다시 넣어도 행 수가 같다(AC-5). 적재 행 수를 돌려준다."""
@@ -82,6 +84,11 @@ class DealStore:
         """SELECT 결과를 200행씩 끊어 모두 읽는다(조회 SQL 은 LIMIT ≤ 200 규칙, AC-13)."""
         rows: list[tuple] = []
         offset = 0
+        with self.lock:
+            return self._paged_locked(sql, params, rows, offset)
+
+    def _paged_locked(self, sql: str, params: dict, rows: list[tuple], offset: int) -> list[tuple]:
+        """잠금을 잡은 상태에서 200행씩 읽는다."""
         while True:
             page = self.conn.execute(sql + " LIMIT 200 OFFSET :off", {**params, "off": offset}).fetchall()
             rows += page
@@ -132,6 +139,11 @@ class DealStore:
         """조건에 맞는 거래의 건수·중위(하위 중위)·최저·최고·해제 건수를 SQL 로 계산한다. 0건이면 no_data=True(오류 아님)."""
         p = {"kind": kind, "lawd_cd": lawd_cd, "ym_from": ym_from, "ym_to": ym_to,
              "area_min": float(area_min), "area_max": float(area_max), "umd": umd or ""}
+        with self.lock:
+            return self._deal_facts_locked(p, lawd_cd, ym_from, ym_to, kind, area_min, area_max, umd)
+
+    def _deal_facts_locked(self, p: dict, lawd_cd, ym_from, ym_to, kind, area_min, area_max, umd) -> dict:
+        """잠금을 잡은 상태에서 집계한다."""
         cnt, lo, hi = self.conn.execute(_FACT_SQL["agg"], p).fetchone()
         cancelled = self.conn.execute(_FACT_SQL["cancelled"], p).fetchone()[0]
         median = None

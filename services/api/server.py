@@ -1,6 +1,8 @@
 """chat-api 로컬 서버(RC-02) — 표준 라이브러리 HTTP 서버로 SSE 를 낸다(05_api 계약, PPT 65장).
 
-엔드포인트(슬라이스 S1): GET / (채팅 화면) · GET /v1/healthz · GET /v1/readyz · GET /v1/guide(구별 법정동 가이드) · POST /v1/chat/stream
+엔드포인트: GET / (채팅 화면) · GET /v1/healthz · GET /v1/readyz · GET /v1/guide(구별 법정동 가이드) · POST /v1/chat/stream
+· POST /v1/alerts/subscriptions(201) · GET /v1/alerts(알림 워커 실행 결과 — 로컬은 요청 시 계산)
+채팅은 대화 계층(services/agent/conversation.py)을 거친다: 세션 기억·상담원 이관(GR-19)·지역 비교 보고서.
 SSE 순서: (tool_start tool_result)* token* (done | error). done 에 citations ≥ 1 · usage · versions.
 핸들러 로직(handle_chat)은 프레임워크와 무관한 함수로 두어, 운영 이식 때 FastAPI 어댑터만 붙인다.
 
@@ -19,10 +21,14 @@ from pathlib import Path
 from typing import Callable
 
 from services.agent import guide, loop
+from services.agent.conversation import Conversation
+from services.alert import alerts
 from services.agent.fake_model import FakeModel
 from services.facts.store import DealStore, load_fixtures
 from services.ingest import press
 from services.rag.cards import cards_from_store
+from services.report.orchestrator import ReportOrchestrator
+from services.rag.region import RegionIndex
 from services.rag.retriever import Retriever
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -48,7 +54,7 @@ def _chunks(text: str, size: int = 24) -> list[str]:
     return [text[i:i + size] for i in range(0, len(text), size)]
 
 
-def handle_chat(body: dict, model, toolbox: loop.Toolbox, send: Callable[[str, dict], None]) -> None:
+def handle_chat(body: dict, conv: Conversation, send: Callable[[str, dict], None]) -> None:
     """채팅 요청 1건을 처리하며 SSE 이벤트를 send(event, data) 로 순서대로 보낸다. 종료 이벤트는 정확히 1개."""
     start = time.perf_counter()
     trace_id = uuid.uuid4().hex[:16]
@@ -62,7 +68,8 @@ def handle_chat(body: dict, model, toolbox: loop.Toolbox, send: Callable[[str, d
         name = e.pop("event")
         send(name, e)
 
-    result = loop.run_turn(message, model, toolbox, on_event=on_event, trace_id=trace_id)
+    session_id = str(body.get("session_id") or "anonymous")[:64]
+    result = conv.ask(session_id, message, on_event=on_event)
     if result.status != "done":
         send("error", result.error)
         return
@@ -85,9 +92,11 @@ def build_server(host: str = "127.0.0.1", port: int = 8787, today: dt.date | Non
     press_index = press.PressIndex()                      # 정책브리핑 제1유형 보도자료(로컬은 시험용 가상 픽스처)
     press_index.sync(press.load_fixture_pages(PRESS_FIXTURES),
                      dt.datetime.combine(today, dt.time(6, 0)))
-    toolbox = loop.Toolbox(store=store, today=today,
-                           retriever=Retriever(cards_from_store(store, today) + press_index.cards()))
-    model = FakeModel(today=today, dong_index=store.dong_index())
+    conv = Conversation(store=store, today=today,
+                        retriever=Retriever(cards_from_store(store, today) + press_index.cards()),
+                        reporter=ReportOrchestrator(store, today))
+    subs = alerts.AlertStore()
+    region_index = RegionIndex.load()
 
     class Handler(BaseHTTPRequestHandler):
         """요청 처리기. 응답마다 X-Request-Id 를 붙인다."""
@@ -109,6 +118,9 @@ def build_server(host: str = "127.0.0.1", port: int = 8787, today: dt.date | Non
             path = self.path.split("?", 1)[0]
             if path == "/v1/healthz":
                 return self._json(200, {"status": "ok"})
+            if path == "/v1/alerts":
+                return self._json(200, {"alerts": alerts.check_alerts(store, subs, today, region_index),
+                                        "subscriptions": len(subs.all())})
             if path == "/v1/guide":
                 return self._json(200, guide.build_guide(store, today))
             if path == "/v1/readyz":
@@ -125,13 +137,23 @@ def build_server(host: str = "127.0.0.1", port: int = 8787, today: dt.date | Non
 
         def do_POST(self) -> None:  # noqa: N802
             """POST /v1/chat/stream — SSE 응답."""
-            if self.path.split("?", 1)[0] != "/v1/chat/stream":
-                return self._json(404, {"code": "not_found", "message": "없는 경로입니다"})
+            path = self.path.split("?", 1)[0]
             try:
                 length = int(self.headers.get("Content-Length", "0"))
                 body = json.loads(self.rfile.read(length) or b"{}")
             except (ValueError, json.JSONDecodeError):
                 body = {}
+            if path == "/v1/alerts/subscriptions":
+                try:
+                    sub = subs.subscribe(body.get("lawd_cd"), body.get("threshold_pct", 5), body.get("channel", "ui"))
+                except ValueError as exc:
+                    return self._json(400, loop.structured_error("invalid_request", str(exc),
+                                                                 "시군구 코드 5자리와 0보다 큰 변동 기준(%)을 보내 주세요",
+                                                                 uuid.uuid4().hex[:16]))
+                return self._json(201, {"subscription_id": sub.subscription_id, "lawd_cd": sub.lawd_cd,
+                                        "region": region_index.label(sub.lawd_cd), "threshold_pct": sub.threshold_pct})
+            if path != "/v1/chat/stream":
+                return self._json(404, {"code": "not_found", "message": "없는 경로입니다"})
             self.send_response(200)
             self.send_header("Content-Type", "text/event-stream; charset=utf-8")
             self.send_header("Cache-Control", "no-cache")
@@ -144,7 +166,7 @@ def build_server(host: str = "127.0.0.1", port: int = 8787, today: dt.date | Non
                 self.wfile.write(f"event: {event}\ndata: {payload}\n\n".encode("utf-8"))
                 self.wfile.flush()
 
-            handle_chat(body, model, toolbox, send)
+            handle_chat(body, conv, send)
 
     return ThreadingHTTPServer((host, port), Handler)
 

@@ -1,0 +1,86 @@
+{
+  "_note": "에이전트 도구 계약(GR-08 인자 검사의 정본, 05_api). 바꾸면 레지스트리 tools 와 보안 리뷰(A2)를 함께 확인한다.",
+  "tools": [
+    {
+      "name": "deal_facts",
+      "description": "실거래 정형 저장소에서 건수·중위·최저·최고·해제 건수를 SQL 로 계산한다(답변 숫자의 유일한 원천).",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "lawd_cd",
+          "ym_from",
+          "ym_to",
+          "kind"
+        ],
+        "properties": {
+          "lawd_cd": {
+            "type": "string"
+          },
+          "umd": {
+            "type": "string"
+          },
+          "ym_from": {
+            "type": "string"
+          },
+          "ym_to": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "trade",
+              "rent"
+            ]
+          },
+          "area_min": {
+            "type": "number"
+          },
+          "area_max": {
+            "type": "number"
+          }
+        }
+      }
+    },
+    {
+      "name": "rag_search",
+      "description": "BM25·벡터 하이브리드 검색으로 근거 카드 최대 8건(출처·기준월·카드 ID)을 찾는다. 카드의 숫자는 답변에 쓰지 않는다.",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "region": {
+            "type": "string"
+          },
+          "period": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "type": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
+      "name": "region_report",
+      "description": "여러 지역을 비교하는 보고서(허브앤스포크: 오케스트레이터 AGT-06 → 지역 분석가 AGT-07 × N → 검증자 AGT-08). 수치는 지역별 deal_facts 결과만.",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "query"
+        ],
+        "properties": {
+          "query": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  ]
+}

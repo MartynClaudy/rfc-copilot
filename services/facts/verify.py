@@ -47,6 +47,22 @@ class VerifyResult:
     missing: list[str] = field(default_factory=list)
 
 
+def verify_answer_many(draft: str, facts_list: list[dict]) -> VerifyResult:
+    """여러 지역의 deal_facts(지역 비교 보고서)로 대조한다. 답의 금액·건수는 그중 어느 결과에든 있어야 한다."""
+    allowed_amounts = {v for f in facts_list for v in (f.get("median_won"), f.get("min_won"), f.get("max_won")) if v}
+    allowed_counts = {v for f in facts_list for v in (f.get("count", 0), f.get("cancelled_count", 0))}
+    mismatches = [f"금액 {a:,}원이 조회 결과에 없음" for a in extract_amounts(draft) if a not in allowed_amounts]
+    mismatches += [f"건수 {c}건이 조회 결과에 없음" for c in extract_counts(draft) if c not in allowed_counts]
+    missing = []
+    if has_numbers(draft):
+        if not any(line.strip().startswith("출처:") for line in draft.splitlines()):
+            missing.append("출처 줄 없음")
+        months = {f.get("base_month", "") for f in facts_list}
+        if "기준월" not in draft or not all(m in draft for m in months):
+            missing.append("기준월 없음")
+    return VerifyResult(ok=not mismatches and not missing, mismatches=mismatches, missing=missing)
+
+
 def verify_answer(draft: str, facts: dict) -> VerifyResult:
     """초안의 금액·건수를 facts 와 대조하고, 숫자가 있으면 출처 줄과 기준월이 있는지 확인한다."""
     allowed_amounts = {v for v in (facts.get("median_won"), facts.get("min_won"), facts.get("max_won")) if v}

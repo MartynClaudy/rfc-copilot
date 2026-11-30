@@ -63,3 +63,17 @@ def test_ac9_sc06_policy_qa_citation_screen_reviewed_and_passed():
 
 def test_ac30_sc14_no_evidence_policy_screen_reviewed_and_passed():
     assert "no_evidence GR-11" in _passed("SC-14")
+
+
+def test_ac47_sc07_region_report_screen_reviewed_and_passed():
+    review = _passed("SC-07")
+    assert "미지지" in review and "서울 강남구 대치동 · " in review
+
+
+def test_ac40_sc08_escalation_screen_reviewed_and_passed():
+    assert "escalated GR-19" in _passed("SC-08")
+
+
+def test_ac52_sc09_alert_subscription_screen_reviewed_and_passed():
+    review = _passed("SC-09")
+    assert "알림 구독 완료" in review and "9.1%" in review

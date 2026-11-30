@@ -11,8 +11,9 @@ from dataclasses import dataclass, field
 
 import re
 
-from services.agent.decompose import AmbiguousDong, PriceQuery, decompose
-from services.facts.policy import compose_price_answer
+from services.agent.decompose import AmbiguousDong, PriceQuery, decompose, decompose_many
+from services.common.units import format_won
+from services.facts.policy import RECENCY_NOTICE, compose_price_answer
 from services.facts.verify import has_numbers
 from services.rag.tokenizer import tokens, words
 
@@ -60,7 +61,11 @@ class FakeModel:
     def complete(self, messages: list[dict], tools: list[dict] | None = None,
                  sensitivity: str = "normal") -> ModelReply:
         """마지막 메시지가 도구 결과면 답을 쓰고, 사용자 질문이면 deal_facts 를 요청한다."""
-        question = next(m["content"] for m in messages if m["role"] == "user")
+        question = next(m["content"] for m in reversed(messages) if m["role"] == "user")   # 현재 질문 = 마지막 사용자 메시지
+        if "비교" in question:
+            parts = decompose_many(question, self.today, self.dong_index)
+            if sum(isinstance(p, PriceQuery) for p in parts) >= 2 or any(isinstance(p, AmbiguousDong) for p in parts):
+                return self._compare(question, messages, parts)
         q = decompose(question, self.today, self.dong_index)
         if isinstance(q, AmbiguousDong):     # 동명이동: 추측하지 않고 되묻는다(AC-51) — 숫자 0개
             return ModelReply("end_turn", kind="clarify", text=(
@@ -77,6 +82,30 @@ class FakeModel:
             return ModelReply("end_turn", text=UNSUPPORTED_TEXT, kind="notice")
         return ModelReply("tool_use", tool_calls=[ToolCall("call-1", "deal_facts", q.args())])
 
+
+    def _compare(self, question: str, messages: list[dict], parts: list) -> ModelReply:
+        """지역 비교: 보고서 도구(region_report)를 부르고, 검증 통과 지역만 수치를 쓴다(미지지는 숫자 없이 표시)."""
+        amb = [p for p in parts if isinstance(p, AmbiguousDong)]
+        if amb:
+            a = amb[0]
+            return ModelReply("end_turn", kind="clarify", text=(
+                f"'{a.name}'은(는) {', '.join(a.district_labels)}에 모두 있습니다. 비교할 지역마다 구 이름을 함께 적어 주세요."))
+        last = messages[-1]
+        if last["role"] != "tool" or last.get("name") != "region_report":
+            return ModelReply("tool_use", tool_calls=[ToolCall("call-report", "region_report", {"query": question})])
+        rep = last["content"]
+        lines = [f"{rep.get('area_label', '')} {rep.get('kind_label', '')} 지역 비교({rep.get('base_month', '')}):"]
+        for row in rep.get("rows", []):
+            m = row.get("metrics", {})
+            if row.get("supported"):
+                lines.append(f"- {row['region']}: {m['count']}건, 중위 {format_won(m['median_won'])}"
+                             f"(최저 {format_won(m['min_won'])}, 최고 {format_won(m['max_won'])})")
+            else:
+                lines.append(f"- {row['region']}: {row.get('reason', '확인 불가')} — 미지지")
+        lines.append(f"출처: 국토교통부 실거래가 공개자료(공공데이터포털), 기준월 {rep.get('base_month', '')}, "
+                     f"조회일 {self.today.isoformat()}")
+        lines.append(RECENCY_NOTICE)
+        return ModelReply("end_turn", text="\n".join(lines))
 
     def _policy(self, question: str, messages: list[dict]) -> ModelReply:
         """정책 Q&A: rag_search(보도자료)로 카드를 찾고, 질문과 겹치는 숫자 없는 문장만 골라 카드 ID 로 인용한다."""

@@ -98,6 +98,11 @@ def decompose(question: str, today: dt.date, dong_index: dict[str, list[str]] | 
         lawd_cd = candidates[0]
     else:
         return AmbiguousDong(umd, [district_label(cd) for cd in sorted(candidates)])
+    return _query(question, today, lawd_cd, umd)
+
+
+def _query(question: str, today: dt.date, lawd_cd: str, umd: str) -> PriceQuery:
+    """지역이 정해진 뒤 면적·기간·거래 종류를 질문 전체에서 읽어 PriceQuery 를 만든다(여러 지역이 같은 조건을 공유)."""
     m = re.search(r"(\d)0평대", question)
     if m:
         decade = int(m.group(1)) * 10
@@ -110,3 +115,29 @@ def decompose(question: str, today: dt.date, dong_index: dict[str, list[str]] | 
     return PriceQuery(lawd_cd, umd, ym_from, ym_to, kind, area_min, area_max,
                       region_label=f"{district_label(lawd_cd)} {umd}", area_label=area_label,
                       kind_label=kind_label)
+
+
+def decompose_many(question: str, today: dt.date, dong_index: dict[str, list[str]] | None = None) -> list:
+    """비교 질문에서 법정동을 나온 순서대로 모두 찾는다. 바로 앞에 구 이름이 있으면 그 구로 정하고,
+    동명이동인데 구 이름이 없으면 AmbiguousDong 을 넣는다(추측하지 않음). 결과: PriceQuery·AmbiguousDong 목록."""
+    index = dong_index or {}
+    taken: list[tuple[int, int]] = []
+    found: list[tuple[int, str]] = []
+    for name in sorted(index, key=len, reverse=True):
+        for m in re.finditer(re.escape(name), question):
+            if any(a < m.end() and m.start() < b for a, b in taken):
+                continue
+            taken.append((m.start(), m.end()))
+            found.append((m.start(), name))
+    out = []
+    for pos, umd in sorted(found):
+        before = question[max(0, pos - 8):pos]
+        candidates = index[umd]
+        named = [cd for cd in candidates if sgg_table().get(cd, ("", ""))[1] and sgg_table()[cd][1] in before]
+        if len(named) == 1:
+            out.append(_query(question, today, named[0], umd))
+        elif len(candidates) == 1:
+            out.append(_query(question, today, candidates[0], umd))
+        else:
+            out.append(AmbiguousDong(umd, [district_label(cd) for cd in sorted(candidates)]))
+    return out

@@ -1,0 +1,245 @@
+{
+  "_note": "에이전트 레지스트리(RC-13) — '무엇이 운영 중이며 검증됐는가'의 단일 진실(PPT 17·54·55장). JSON 문법 YAML. 필수 6항목: id·prompt_ref·model_tier·tools·owner·eval.status. eval.status 는 평가 하네스(P6) 결과로만 올린다 — 지금은 모두 draft. 결정적 구현(FakeModel·보고서 규칙 엔진)이 있어도 평가 전이면 draft.",
+  "version": "1",
+  "lifecycle": [
+    "draft",
+    "evaluated",
+    "approved",
+    "canary",
+    "active",
+    "deprecated",
+    "retired"
+  ],
+  "agents": [
+    {
+      "id": "AGT-01",
+      "name": "chat-agent",
+      "type": "tool_loop",
+      "prompt_ref": "prompts/chat-agent@1.0.0.md",
+      "model_tier": "reasoning",
+      "tools": [
+        "deal_facts",
+        "rag_search",
+        "region_report"
+      ],
+      "tools_reviewed": [
+        "deal_facts",
+        "rag_search",
+        "region_report"
+      ],
+      "owner": "ai-dev",
+      "eval": {
+        "status": "draft",
+        "report": null
+      },
+      "data_sensitivity": "personal",
+      "spec": [
+        "RFC-F001",
+        "RFC-F003",
+        "RFC-F009"
+      ],
+      "limits": {
+        "iters": 8,
+        "spin": 3,
+        "timeout_s": 60
+      },
+      "guardrails": [
+        "GR-01",
+        "GR-02",
+        "GR-03",
+        "GR-04",
+        "GR-05",
+        "GR-06",
+        "GR-07",
+        "GR-08",
+        "GR-09",
+        "GR-10",
+        "GR-11",
+        "GR-12",
+        "GR-13",
+        "GR-14",
+        "GR-15",
+        "GR-16",
+        "GR-17",
+        "GR-18",
+        "GR-19"
+      ]
+    },
+    {
+      "id": "AGT-02",
+      "name": "fact-extractor",
+      "type": "workflow_step",
+      "prompt_ref": "prompts/fact-extractor@0.1.0.md",
+      "model_tier": "extract",
+      "tools": [],
+      "tools_reviewed": [],
+      "owner": "ai-dev",
+      "eval": {
+        "status": "draft",
+        "report": null
+      },
+      "data_sensitivity": "personal",
+      "spec": [
+        "RFC-F003"
+      ]
+    },
+    {
+      "id": "AGT-03",
+      "name": "summarizer",
+      "type": "workflow_step",
+      "prompt_ref": "prompts/summarizer@0.1.0.md",
+      "model_tier": "summarize",
+      "tools": [],
+      "tools_reviewed": [],
+      "owner": "ai-dev",
+      "eval": {
+        "status": "draft",
+        "report": null
+      },
+      "data_sensitivity": "personal",
+      "spec": [
+        "RFC-F003"
+      ]
+    },
+    {
+      "id": "AGT-04",
+      "name": "policy-retriever",
+      "type": "tool_wrapper",
+      "prompt_ref": "prompts/policy-retriever@0.1.0.md",
+      "model_tier": "classify",
+      "tools": [
+        "rag_search"
+      ],
+      "tools_reviewed": [
+        "rag_search"
+      ],
+      "owner": "ai-dev",
+      "eval": {
+        "status": "draft",
+        "report": null
+      },
+      "data_sensitivity": "public",
+      "spec": [
+        "RFC-F002"
+      ]
+    },
+    {
+      "id": "AGT-05",
+      "name": "sql-analyst",
+      "type": "subagent",
+      "prompt_ref": "prompts/sql-analyst@0.1.0.md",
+      "model_tier": "reasoning",
+      "tools": [
+        "deal_facts"
+      ],
+      "tools_reviewed": [
+        "deal_facts"
+      ],
+      "owner": "ai-dev",
+      "eval": {
+        "status": "draft",
+        "report": null
+      },
+      "data_sensitivity": "public",
+      "spec": [
+        "RFC-F019"
+      ],
+      "limits": {
+        "iters": 8,
+        "spin": 3,
+        "timeout_s": 60
+      }
+    },
+    {
+      "id": "AGT-06",
+      "name": "report-orchestrator",
+      "type": "orchestrator",
+      "prompt_ref": "prompts/report-orchestrator@0.1.0.md",
+      "model_tier": "reasoning",
+      "tools": [
+        "region_report"
+      ],
+      "tools_reviewed": [
+        "region_report"
+      ],
+      "owner": "ai-dev",
+      "eval": {
+        "status": "draft",
+        "report": null
+      },
+      "data_sensitivity": "public",
+      "spec": [
+        "RFC-F013"
+      ],
+      "limits": {
+        "iters": 8,
+        "spin": 3,
+        "timeout_s": 60
+      }
+    },
+    {
+      "id": "AGT-07",
+      "name": "region-analyst",
+      "type": "subagent",
+      "prompt_ref": "prompts/region-analyst@0.1.0.md",
+      "model_tier": "summarize",
+      "tools": [
+        "deal_facts"
+      ],
+      "tools_reviewed": [
+        "deal_facts"
+      ],
+      "owner": "ai-dev",
+      "eval": {
+        "status": "draft",
+        "report": null
+      },
+      "data_sensitivity": "public",
+      "spec": [
+        "RFC-F013"
+      ],
+      "limits": {
+        "iters": 8,
+        "spin": 3,
+        "timeout_s": 60
+      }
+    },
+    {
+      "id": "AGT-08",
+      "name": "answer-verifier",
+      "type": "evaluator",
+      "prompt_ref": "prompts/answer-verifier@0.1.0.md",
+      "model_tier": "verify",
+      "tools": [],
+      "tools_reviewed": [],
+      "owner": "ai-dev",
+      "eval": {
+        "status": "draft",
+        "report": null
+      },
+      "data_sensitivity": "public",
+      "spec": [
+        "RFC-F013",
+        "RFC-F019"
+      ]
+    },
+    {
+      "id": "AGT-09",
+      "name": "alert-analyst",
+      "type": "workflow_step",
+      "prompt_ref": "prompts/alert-analyst@0.1.0.md",
+      "model_tier": "summarize",
+      "tools": [],
+      "tools_reviewed": [],
+      "owner": "ai-dev",
+      "eval": {
+        "status": "draft",
+        "report": null
+      },
+      "data_sensitivity": "public",
+      "spec": [
+        "RFC-F011"
+      ]
+    }
+  ]
+}
