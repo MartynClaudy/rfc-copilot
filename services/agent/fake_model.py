@@ -9,8 +9,19 @@ from __future__ import annotations
 import datetime as dt
 from dataclasses import dataclass, field
 
+import re
+
 from services.agent.decompose import AmbiguousDong, PriceQuery, decompose
 from services.facts.policy import compose_price_answer
+from services.facts.verify import has_numbers
+from services.rag.tokenizer import tokens, words
+
+# 정책 Q&A 로 보내는 질문 신호(정책브리핑 보도자료 근거). 일반 낱말 '전세'만으로는 정책 질문으로 보지 않는다.
+POLICY_WORDS = re.compile(r"전세\s*사기|보증금\s*반환|대출|DSR|LTV|청약|취득세|양도세|보유세|종부세|임대차|확정일자|"
+                          r"전입신고|등기부|규제|정책|제도|지원\s*대상|보증보험", re.IGNORECASE)
+# 관련성 판단에서 빼는 낱말(질문 형식어) — 우연히 겹쳐 무관한 카드를 근거로 삼지 않게(연동 보고서 F-5 대응)
+STOP_WORDS = {"뭘", "뭐", "뭐야", "알려줘", "확인", "확인해야", "해야", "해", "하려면", "어떻게", "언제까지야", "언제까지",
+              "있어", "있나", "관련", "대해", "궁금해", "무엇", "어떤", "요즘"}
 
 UNSUPPORTED_TEXT = ("지금은 아파트 실거래가(시세) 질문만 답할 수 있습니다. "
                     "예: '개포동 30평대 요즘 매매가 알려줘'")
@@ -60,9 +71,47 @@ class FakeModel:
             text = compose_price_answer(last["content"], region_label=q.region_label, area_label=q.area_label,
                                         kind_label=q.kind_label, fetched=self.today)
             return ModelReply("end_turn", text=text)
+        if q is None and POLICY_WORDS.search(question):
+            return self._policy(question, messages)
         if q is None:
             return ModelReply("end_turn", text=UNSUPPORTED_TEXT, kind="notice")
         return ModelReply("tool_use", tool_calls=[ToolCall("call-1", "deal_facts", q.args())])
+
+
+    def _policy(self, question: str, messages: list[dict]) -> ModelReply:
+        """정책 Q&A: rag_search(보도자료)로 카드를 찾고, 질문과 겹치는 숫자 없는 문장만 골라 카드 ID 로 인용한다."""
+        last = messages[-1]
+        if last["role"] != "tool" or last.get("name") != "rag_search":
+            return ModelReply("tool_use", tool_calls=[ToolCall("call-policy", "rag_search",
+                                                               {"query": question, "type": "press"})])
+        q_terms = {t for w in words(question) if w not in STOP_WORDS for t in tokens(w)}
+        # 질문의 정책 핵심어(청약·DSR·전세사기 …)는 카드에 **모두** 있어야 근거로 인정한다.
+        # 낱말 조각 겹침만으로는 '계산해줘'↔'DSR 계산' 같은 우연 일치가 통과한다(SC-14 판독에서 발견, F-5 와 같은 유형).
+        key_terms = {re.sub(r"\s+", "", m.group(0)).lower() for m in POLICY_WORDS.finditer(question)}
+        picked, cites = [], []
+        for card in last["content"].get("cards", []):
+            chunk = card.get("chunk") or card["text"]
+            flat = re.sub(r"\s+", "", f"{card.get('title', '')}{chunk}").lower()
+            if not all(k in flat for k in key_terms):
+                continue
+            all_sents = [s for s in re.split(r"(?<=[.!?])\s+", chunk) if s]
+            if not any(q_terms & set(tokens(s)) for s in all_sents):    # 관련성 판정은 카드 단위(질문 낱말 겹침)
+                continue
+            sents = [s for s in all_sents if not has_numbers(s)]       # 관련 카드의 숫자 없는 문장을 원문 순서대로
+            if not sents:
+                continue
+            if not cites:
+                head = card
+            cites.append(card["card_id"])
+            picked += [s for s in sents if s not in picked]
+            if len(picked) >= 3:
+                break
+        if not picked:      # 질문과 겹치는 근거 문장이 없다 → 인용 없는 답 → 루프가 재검색 1회 후 기권(GR-11)
+            return ModelReply("end_turn", text="관련 근거를 찾지 못했습니다.")
+        bullets = "\n".join(f"- {s}" for s in picked[:3])
+        text = (f"정책브리핑 보도자료 「{head.get('title', '')}」({head.get('published', '')})에 따르면 다음을 확인하세요.\n"
+                f"{bullets}\n세부 기준과 금액은 원문({head.get('url', '')})에서 확인해 주세요.")
+        return ModelReply("end_turn", text=text, cites=cites)
 
 
 class ScriptedModel:

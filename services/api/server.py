@@ -21,12 +21,14 @@ from typing import Callable
 from services.agent import guide, loop
 from services.agent.fake_model import FakeModel
 from services.facts.store import DealStore, load_fixtures
+from services.ingest import press
 from services.rag.cards import cards_from_store
 from services.rag.retriever import Retriever
 
 ROOT = Path(__file__).resolve().parents[2]
 WEB_INDEX = ROOT / "services" / "web" / "index.html"
 FIXTURES = ROOT / "evals" / "fixtures" / "molit"
+PRESS_FIXTURES = ROOT / "evals" / "fixtures" / "press"
 
 
 def _build_version() -> str:
@@ -80,7 +82,11 @@ def build_server(host: str = "127.0.0.1", port: int = 8787, today: dt.date | Non
     if store is None:
         store = DealStore(":memory:")
         load_fixtures(store, FIXTURES)
-    toolbox = loop.Toolbox(store=store, today=today, retriever=Retriever(cards_from_store(store, today)))
+    press_index = press.PressIndex()                      # 정책브리핑 제1유형 보도자료(로컬은 시험용 가상 픽스처)
+    press_index.sync(press.load_fixture_pages(PRESS_FIXTURES),
+                     dt.datetime.combine(today, dt.time(6, 0)))
+    toolbox = loop.Toolbox(store=store, today=today,
+                           retriever=Retriever(cards_from_store(store, today) + press_index.cards()))
     model = FakeModel(today=today, dong_index=store.dong_index())
 
     class Handler(BaseHTTPRequestHandler):

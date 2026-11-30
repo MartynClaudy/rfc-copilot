@@ -167,7 +167,8 @@ def run_turn(question: str, model, toolbox: Toolbox, on_event: Callable[[dict], 
         for cid in cited:
             c = cards[cid]
             citations.append({"source": c["source"], "base_month": c["base_month"], "fetched_at": c["fetched_at"],
-                              "kind": "card", "ref": cid, "license": c.get("license", "")})
+                              "kind": "card", "ref": cid, "license": c.get("license", ""),
+                              "title": c.get("title", ""), "published": c.get("published", ""), "url": c.get("url", "")})
         return TurnResult("done", text=text, citations=citations, iterations=i, facts=facts)
     return fail("loop_limit", f"반복 한도 {MAX_ITERS}회에 도달해 멈췄습니다", "질문을 나눠 다시 물어봐 주세요",
                 "GR-14", "L5", MAX_ITERS)

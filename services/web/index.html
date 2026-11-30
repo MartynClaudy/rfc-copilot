@@ -100,7 +100,11 @@ async function ask(question) {
           if (data.citations && data.citations.length) {   // 근거가 없는 답(되묻기·안내)에는 '근거' 영역을 그리지 않는다
             const cs = el('div', 'citations', 'citations'); cs.appendChild(el('div', 'note', '', '근거'));
             for (const c of data.citations) {
-              const chip = el('div', 'citation-chip', 'citation-chip', `${c.source} · 기준월 ${c.base_month} · 조회일 ${c.fetched_at}`);
+              const label = c.kind === 'card'
+                ? `${c.title} · 정책브리핑 ${c.published} · ${c.license === 'KOGL-1(출처표시)' ? '공공누리 제1유형' : c.license}`
+                : `${c.source} · 기준월 ${c.base_month} · 조회일 ${c.fetched_at}`;
+              const chip = el(c.url ? 'a' : 'div', 'citation-chip', 'citation-chip', label);
+              if (c.url) { chip.href = c.url; chip.target = '_blank'; chip.rel = 'noopener'; }
               chip.dataset.kind = c.kind; cs.appendChild(chip);
             }
             a.appendChild(cs);

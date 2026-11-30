@@ -10,7 +10,7 @@
 - **AC-22** (Event) RFC-F012 When the query names a region such as 춘천, 포항 or 종로구, the retriever shall rank a card of that region first in 3 of 3 fixture queries.
 - **AC-23** (State) RFC-F012 While decision D5 is open, the embedder shall send 0 bytes of query or card text outside the process.
 - **AC-24** (Unwanted) RFC-F012 If every candidate is below the similarity floor, then rag_search shall return 0 cards with no_evidence true.
-- **AC-25** (Ubiquitous) RFC-F006 The indexer shall re-index changed policy documents within 24 hours. (pending: T4 서술 카드 — 슬라이스 S4)
+- **AC-25** (Ubiquitous) RFC-F006 The indexer shall re-index changed policy documents within 24 hours.
 
 ## Out of scope
 - 운영 엔진(Azure AI Search) 이관 — 3단계

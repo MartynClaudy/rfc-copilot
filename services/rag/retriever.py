@@ -33,8 +33,8 @@ class Retriever:
     def __init__(self, cards: list[Card], embedder=None, regions: RegionIndex | None = None,
                  use_region: bool = True, min_similarity: float = MIN_SIMILARITY) -> None:
         """출처를 검사한 뒤 색인한다. 허용되지 않은 출처가 하나라도 있으면 ValueError."""
-        for c in cards:
-            d = sources.admit(c.source)
+        for c in cards:   # 색인 단계 이중 확인 — 문서 단위 조건(URL·공공누리 유형)도 함께 넘긴다
+            d = sources.admit(c.source, url=c.extra.get("url"), kogl_type=c.extra.get("kogl_type"))
             if not d.allowed:
                 raise ValueError(f"색인 거부: {c.card_id} 출처 {c.source} — {d.reason}")
         self.cards = {c.card_id: c for c in cards}
@@ -103,7 +103,8 @@ class Retriever:
                      "region": region_code, "lists": {k: len(v) for k, v in lists.items()}}
         cards = [{"card_id": c.card_id, "text": c.text, "source": c.source, "doc_type": c.doc_type,
                   "region_code": c.region_code, "base_month": c.period, "fetched_at": c.fetched_at,
-                  "license": c.license} for c in (self.cards[f.key] for f in top)]
+                  "license": c.license, **{k: c.extra[k] for k in ("title", "published", "url", "chunk", "doc_id")
+                                           if k in c.extra}} for c in (self.cards[f.key] for f in top)]
         return {"cards": cards, "no_evidence": not cards}
 
     def _rerank(self, q_tok: list[str], fused: list[fusion.Fused]) -> list[fusion.Fused]:

@@ -78,7 +78,7 @@ def test_ac33_numbers_require_citation_and_no_number_answers_may_have_none():
     httpd, base = _serve()
     try:
         questions = ["개포동 30평대 요즘 매매가 알려줘", "은평구 신사동 요즘 매매가 알려줘",
-                     "신사동 요즘 매매가 알려줘", "청약 가점 알려줘"]
+                     "신사동 요즘 매매가 알려줘", "오늘 서울 날씨 어때?"]
         seen_zero = False
         for q in questions:
             events, _ = _sse(base, q)

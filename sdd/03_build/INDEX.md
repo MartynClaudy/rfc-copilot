@@ -9,9 +9,10 @@
   - `services/common/` — 정합 규칙(`units.py` 금액·평·표기), 출처 레지스트리(`sources.py`)
   - `services/ingest/parser.py` — XML 안전 파싱(DOCTYPE·ENTITY 거부), 결과 코드 분류(MOLIT-1 표), 정규화
   - `services/ingest/collector.py` — 실거래가 수집기(호스트 고정·재시도 ≤ 2·중단 코드·일일 예산 5,000·키 비노출·raw 보관·batch_id). 매매만, 전월세는 다음 단계
+  - `services/ingest/press.py` — 정책브리핑 보도자료(공공누리 제1유형만) 파서·문의처 제거·PII 마스킹·300~500자 1문장 겹침 카드·해시 변경 감지·24 h 재확인·거부 감사. 운영 본문(문서 뷰어 iframe) 수집 단계는 아직 없음
   - `services/rag/` — 지역 색인(구체성)·토크나이저·BM25(k1 1.2·b 0.4·필드 가중치)·해시 임베딩(hash-ngram-256)·RRF(k 60)·리랭커·`rag_search`(도구 등록)
   - `services/facts/` — `store.py`(sqlite 정형 저장소·upsert·deal_facts, SELECT + LIMIT 만), `verify.py`(숫자·출처 대조), `policy.py`(답변 문장·데이터 없음·최신성 고지)
   - `services/guard/guard.py` — L1(GR-01 길이·02 주입·03 PII 마스킹·04 금지 주제)·L3(GR-08 스키마·09 SQL)·L4(GR-13 출력 PII)·GR-18 민감 표시, 6필드 구조화 에러
   - `services/agent/` — `decompose.py`(질의 분해), `fake_model.py`, `guide.py`, `loop.py`(L1 연결·L3 GR-07~09·L5 한도·L4 GR-11 재검색 1회 후 기권·GR-12·GR-13)
   - `services/api/server.py` — 표준 라이브러리 HTTP 서버, SSE
-- **behavior**: 데이터는 시험용 가상 픽스처(`evals/fixtures/molit/`)뿐이다(실키 D4 미해결 — 수집기는 가짜 fetch 로만 시험). FakeModel 은 rag_search 를 아직 부르지 않는다(서술형 답은 S4). 이관(GR-19)·레지스트리·보고서는 아직 없다.
+- **behavior**: 데이터는 시험용 가상 픽스처(`evals/fixtures/molit/`)뿐이다(실키 D4 미해결 — 수집기는 가짜 fetch 로만 시험). FakeModel 의 정책 Q&A 는 rag_search(보도자료) 결과에서 질문의 정책 핵심어가 모두 있는 카드만 근거로, 숫자 없는 문장을 원문 순서로 발췌·인용한다. 이관(GR-19)·레지스트리·보고서는 아직 없다.

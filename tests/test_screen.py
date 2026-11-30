@@ -54,3 +54,12 @@ def test_ac19_sc13_investment_refusal_screen_reviewed_and_passed():
 
 def test_sc05_unsupported_notice_screen_reviewed_and_passed():
     assert "지금은 아파트 실거래가" in _passed("SC-05")
+
+
+def test_ac9_sc06_policy_qa_citation_screen_reviewed_and_passed():
+    review = _passed("SC-06")
+    assert "공공누리 제1유형" in review and "등기부등본" in review
+
+
+def test_ac30_sc14_no_evidence_policy_screen_reviewed_and_passed():
+    assert "no_evidence GR-11" in _passed("SC-14")
