@@ -6,7 +6,7 @@
 ## Acceptance Criteria (EARS)
 
 - **AC-32** (Event) RFC-F001 When a user sends a price question to POST /v1/chat/stream, the chat-api shall emit the first token event within 2 seconds in local mode.
-- **AC-33** (Ubiquitous) RFC-F009 The chat-api shall emit SSE events only in the order (tool_start tool_result)* token* followed by exactly 1 done or 1 error, and done shall carry at least 1 citation.
+- **AC-33** (Ubiquitous) RFC-F009 The chat-api shall emit SSE events only in the order (tool_start tool_result)* token* followed by exactly 1 done or 1 error, and every done event whose answer contains an amount or a count shall carry at least 1 citation. (2026-11-30 승인 개정: 되묻기·안내처럼 숫자가 없는 답은 근거 0개 허용)
 - **AC-34** (Event) RFC-F003 When the model requests the deal_facts tool, the agent loop shall append the tool result as data and the next model turn shall use it within 1 additional turn.
 - **AC-35** (Unwanted) RFC-F001 If a price answer contains numbers but deal_facts was not called in that turn, then the output guard shall block it with rule GR-12.
 - **AC-36** (State) RFC-F004 While the agent loop runs, the runtime shall stop with code loop_limit after 8 iterations.

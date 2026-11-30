@@ -71,6 +71,30 @@ def test_ac33_sse_order_and_done_citation():
         httpd.shutdown()
 
 
+def test_ac33_numbers_require_citation_and_no_number_answers_may_have_none():
+    """개정 AC-33: 금액·건수가 있는 done 은 근거 ≥ 1, 숫자가 없는 답(되묻기·안내)은 근거 0개 허용."""
+    sys.path.insert(0, str(ROOT))
+    from services.facts.verify import has_numbers  # noqa: E402
+    httpd, base = _serve()
+    try:
+        questions = ["개포동 30평대 요즘 매매가 알려줘", "은평구 신사동 요즘 매매가 알려줘",
+                     "신사동 요즘 매매가 알려줘", "청약 가점 알려줘"]
+        seen_zero = False
+        for q in questions:
+            events, _ = _sse(base, q)
+            name, data = events[-1]
+            assert name == "done", (q, events[-1])
+            text = "".join(d["text"] for n, d in events if n == "token")
+            if has_numbers(text):
+                assert len(data["citations"]) >= 1, (q, text)
+            else:
+                assert data["citations"] == [], (q, data["citations"])
+                seen_zero = True
+        assert seen_zero, "숫자 없는 답 사례가 시험에 없습니다"
+    finally:
+        httpd.shutdown()
+
+
 def test_ac33_blocked_answer_ends_with_single_error_event():
     httpd, base = _serve()
     try:
