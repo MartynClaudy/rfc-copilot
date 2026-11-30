@@ -14,7 +14,7 @@ is written once (99_toolchain) and reused by every session.
   python doc_lint.py ears     <file> [--min N] [--all-patterns]
   python doc_lint.py nfr      <file>... [--min N]   # numeric (measurable) bullet items
 Common flag: --strict  -> also fail on placeholders (TODO, <...>), for learner docs.
-Exit 0 = PASS, 1 = FAIL. Output is ASCII-only.
+Exit 0 = PASS, 1 = FAIL. 출력은 UTF-8(한글 기본).
 """
 from __future__ import annotations
 
@@ -79,11 +79,22 @@ EARS_KEYWORDS = {
 NUMBER = re.compile(r"\d")
 
 
+def use_utf8_console() -> None:
+    """표준 출력·오류를 UTF-8로 고정한다(한글 출력 기본, cp949 콘솔에서도 깨지지 않게)."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
+
+
 def headings(text: str) -> list[str]:
+    """문서의 모든 제목(#…) 텍스트를 소문자로 돌려준다."""
     return [h.strip().lower() for h in HEADING.findall(text)]
 
 
 def check_sections(kind: str, text: str) -> list[str]:
+    """문서 종류별 필수 절이 모두 있는지 검사해 누락 목록을 돌려준다."""
     hs = headings(text)
     errors = []
     for label, aliases in SECTIONS[kind]:
@@ -95,10 +106,12 @@ def check_sections(kind: str, text: str) -> list[str]:
 
 
 def ears_items(text: str) -> list[tuple[str, str]]:
+    """AC-n 행을 (ID, 문장) 목록으로 뽑는다."""
     return [(m.group(1), m.group(2)) for m in AC_LINE.finditer(text)]
 
 
 def ears_pattern(statement: str) -> str:
+    """문장의 EARS 패턴(ubiquitous·event·state·optional·unwanted)을 판정한다."""
     for name, rx in EARS_KEYWORDS.items():
         if name == "unwanted" and rx.search(statement):
             return name
@@ -109,6 +122,7 @@ def ears_pattern(statement: str) -> str:
 
 
 def check_ears(text: str, minimum: int, all_patterns: bool) -> list[str]:
+    """AC 개수·shall·측정 수치·5패턴 사용 여부를 검사한다."""
     errors = []
     items = ears_items(text)
     if len(items) < minimum:
@@ -128,6 +142,7 @@ def check_ears(text: str, minimum: int, all_patterns: bool) -> list[str]:
 
 
 def count_numeric_items(text: str) -> int:
+    """숫자가 들어간 목록·표 행(측정 가능한 항목) 수를 센다."""
     count = 0
     for line in text.splitlines():
         s = line.strip()
@@ -139,6 +154,7 @@ def count_numeric_items(text: str) -> int:
 
 def lint(kind: str, paths: list[Path], minimum: int = 0, all_patterns: bool = False,
          strict: bool = False) -> list[str]:
+    """파일들을 읽어 종류별 검사를 하고 오류 목록을 돌려준다."""
     errors: list[str] = []
     texts = []
     for p in paths:
@@ -165,6 +181,7 @@ def lint(kind: str, paths: list[Path], minimum: int = 0, all_patterns: bool = Fa
 
 
 def main(argv=None) -> int:
+    """명령행 진입점."""
     ap = argparse.ArgumentParser()
     ap.add_argument("kind", choices=sorted(list(SECTIONS) + ["ears", "nfr"]))
     ap.add_argument("files", nargs="+")
@@ -172,9 +189,10 @@ def main(argv=None) -> int:
     ap.add_argument("--all-patterns", action="store_true")
     ap.add_argument("--strict", action="store_true")
     a = ap.parse_args(argv)
+    use_utf8_console()
     errors = lint(a.kind, [Path(f) for f in a.files], a.min, a.all_patterns, a.strict)
     for e in errors:
-        print(f"FAIL {a.kind}: {e}".encode("ascii", "backslashreplace").decode("ascii"))
+        print(f"FAIL {a.kind}: {e}")
     if not errors:
         print(f"PASS {a.kind}")
     return 1 if errors else 0

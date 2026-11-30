@@ -1,4 +1,6 @@
-"""PreToolUse hooks: block = exit 2 (stderr to model), confirm = JSON permissionDecision "ask"."""
+"""PreToolUse 훅 시험: 차단 = exit 2(stderr 를 모델에 전달), 확인 = ask JSON.
+
+PreToolUse hooks: block = exit 2 (stderr to model), confirm = JSON permissionDecision "ask"."""
 import json
 
 from _helpers import HOOKS, run_hook

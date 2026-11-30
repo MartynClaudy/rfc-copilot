@@ -4,6 +4,14 @@
 > `.claude/settings.json`의 permissions·hooks가 **강제**한다("보장하려면 hooks/deny, 권하려면 CLAUDE.md").
 > 개발 순서·프롬프트: `C:\dev\RFC-chatbot\prompt\02_RFC_SDD_개발_프롬프트.md` (P0~P8)
 
+## 출력 언어·인코딩 (기본값)
+- 기본 출력은 **한국어**다: 응답·중간 메모·문서·주석·커밋 본문. 식별자·명령·경로·오류 코드는 영문 그대로. 상세: `.claude/rules/output-language.md`
+- 파일은 UTF-8(BOM 없음)·LF. 콘솔은 UTF-8(`settings.json` env + `use_utf8_console()`). 한글을 `\uXXXX`로 이스케이프해 출력하지 않는다.
+
+## 환경별 주석 · 화면 캡처 검증 (기본값)
+- DEV·STG: 모든 소스에 한국어 docstring(모듈·공개 클래스·공개 함수) — `comment_tool.py check`. PROD: 소스는 그대로 두고 릴리스 빌드가 주석·docstring을 제거한 `build/prod/`만 배포 — `comment_tool.py strip` → `verify-stripped`. 상세: `.claude/rules/comments-by-env.md`
+- 기능 테스트·프로세스 검증: 단계마다 화면 캡처 → **Claude Code가 캡처를 직접 열어 읽고** 기대값과 대조 → `sdd/04_verify/evidence/<시나리오ID>/`(캡처 + review.md) 산출물. 스킬 `/capture-verify`, 판정 `evidence_lint.py`. 상세: `.claude/rules/capture-evidence.md`
+
 ## 서비스 원칙 (PPT 3·43장)
 1. 근거가 있을 때만 답한다. 근거가 없으면 기권하고, 2회 연속이면 상담원에게 넘긴다(GR-19).
 2. 답변의 숫자는 정형 저장소 SQL(`deal_facts`) 값만 쓴다. 검색 문서·카드에서 숫자를 뽑지 않는다(ADR-104).
@@ -40,5 +48,6 @@
 - DB는 읽기 전용 계정(`rfc_reader`)으로 접속한다. DDL·DML은 마이그레이션 파일 + 사람 승인으로만.
 
 ## 역할 에이전트
-- `@backend-dev` API·도메인 · `@ai-dev` LLM·RAG·에이전트 런타임 · `@db-dev` 스키마·정합 규칙(services/common 소유) · `@test-dev` 회귀 범위·평가.
+- `@architect` 설계 정본·SBOM · `@data-dev` 원천·수집 · `@db-dev` 스키마·정합 규칙(services/common) · `@ai-dev` RAG·가드레일·런타임 · `@backend-dev` API·채널 · `@infra-dev` IaC·CI/CD·운영 · `@test-dev` 시험·평가·검증 · `@sec-reviewer` 보안·라이선스 검토(읽기 전용).
+- 파일마다 소유 역할은 정확히 1개다(정본 `sdd/01_planning/03_architecture/sbom_inventory.json` roles.owns, 최장 접두사). 소유 밖 파일은 고치지 말고 변경 요청으로 돌려준다. 새 의존성·모델·데이터 원천은 SBOM 등록 후 쓴다(`sbom.py check`).
 - 서브에이전트는 이 대화를 상속하지 않는다 → 위임 시 관련 findings·파일 경로·AC를 프롬프트에 명시한다.

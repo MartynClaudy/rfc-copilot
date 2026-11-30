@@ -1,4 +1,6 @@
-"""Shared helpers for rfc-copilot tests (stdlib only)."""
+"""시험 공용 도우미(표준 라이브러리만): 경로 상수·모듈 로드·frontmatter 파싱·훅 실행.
+
+Shared helpers for rfc-copilot tests (stdlib only)."""
 from __future__ import annotations
 
 import importlib.util

@@ -20,5 +20,6 @@ Focus
 
 Rules
 - One focused change, then run `python proof/run_proof.py` (or the session tests) and report the result file.
-- Update `sdd/03_build` as current state (entry → router → leaf → modules → behavior), not a log.
+- Report the `sdd/03_build` current-state paragraph (entry → router → leaf → modules → behavior) in your result; the orchestrator owns and writes `sdd/03_build`.
+- 소유(쓰기): `services/__init__.py` · `services/api/` · `services/alert/` · `services/telemetry/` · `services/web/` · `sdd/01_planning/02_screen/`. 그 밖은 변경 요청으로 돌려준다(정본: sbom_inventory.json roles).
 - Do not edit `sdd/00_sources`. Do not touch DB schema (delegate to db-dev).

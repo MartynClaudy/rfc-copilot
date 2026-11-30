@@ -29,6 +29,8 @@ class SourceSpec:
 
 @dataclass(frozen=True)
 class Decision:
+    """admit() 판정 결과. 거부일 때 reason 은 감사 로그에 그대로 남긴다."""
+
     allowed: bool
     source_id: str
     reason: str

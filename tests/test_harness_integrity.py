@@ -1,4 +1,6 @@
-"""Harness integrity: the team harness files exist and enforce what the course promises."""
+"""하네스 무결성 시험: 계약·settings·훅·에이전트·스킬·규칙·.mcp.json·SDD 진입점.
+
+Harness integrity: the team harness files exist and enforce what the course promises."""
 import json
 import re
 import subprocess

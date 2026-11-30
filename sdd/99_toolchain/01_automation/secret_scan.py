@@ -1,4 +1,6 @@
-"""secret_scan - find committed secrets before they leave the machine.
+"""secret_scan — 커밋 전에 시크릿으로 보이는 값을 찾는다(일치한 값은 출력하지 않음).
+
+secret_scan - find committed secrets before they leave the machine.
 
 Used by: .claude/hooks/pre_commit_secret_scan.py (PreToolUse on `git commit`),
 tests/test_secret_scan.py, and lab sessions (w3-1 S2 gate).
@@ -27,7 +29,17 @@ SKIP_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".pdf", ".zip", ".db", ".sqlit
 COMPILED = {name: re.compile(p) for name, p in RULES.items()}
 
 
+def use_utf8_console() -> None:
+    """표준 출력·오류를 UTF-8로 고정한다(한글 출력 기본, cp949 콘솔에서도 깨지지 않게)."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
+
+
 def scan_text(text: str) -> list[tuple[int, str]]:
+    """텍스트에서 규칙에 걸린 (줄 번호, 규칙 이름) 목록을 돌려준다."""
     hits = []
     for lineno, line in enumerate(text.splitlines(), 1):
         for name, rx in COMPILED.items():
@@ -37,6 +49,7 @@ def scan_text(text: str) -> list[tuple[int, str]]:
 
 
 def scan(root: Path) -> list[dict]:
+    """root 아래 텍스트 파일을 모두 검사해 발견 목록을 돌려준다(값 자체는 담지 않음)."""
     findings = []
     for path in sorted(root.rglob("*")):
         if not path.is_file() or path.suffix.lower() in SKIP_SUFFIXES:
@@ -53,7 +66,9 @@ def scan(root: Path) -> list[dict]:
 
 
 def main(argv=None) -> int:
+    """명령행 진입점: 발견이 있으면 1 을 돌려준다."""
     argv = sys.argv[1:] if argv is None else argv
+    use_utf8_console()
     root = Path(argv[0] if argv else ".").resolve()
     findings = scan(root)
     for f in findings:  # never print the matched value itself

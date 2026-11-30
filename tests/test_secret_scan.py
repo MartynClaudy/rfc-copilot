@@ -1,4 +1,6 @@
-"""secret_scan: detects planted secrets (built at runtime, never stored) and the repo is clean."""
+"""secret_scan 시험: 탐지 규칙·${ENV} 오탐 없음·저장소 무시크릿.
+
+secret_scan: detects planted secrets (built at runtime, never stored) and the repo is clean."""
 from _helpers import AUTOMATION, ROOT, load
 
 scanner = load(AUTOMATION / "secret_scan.py")

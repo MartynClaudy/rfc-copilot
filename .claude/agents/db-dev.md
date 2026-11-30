@@ -14,3 +14,4 @@ You are the database developer.
   evidence (plan + p95) attached. Applying it requires a recorded human approval.
 - Check the shared quadrant: a new index can change other queries' plans — benchmark the regression set.
 - Natural-key upserts must be idempotent (re-run = 0 duplicates).
+- 소유(쓰기): `services/common/`(sources.py 제외 — data-dev) · `services/facts/` · `db/` · `sdd/01_planning/04_data/`(source_assessment.md 제외). 드라이버·MCP 서버 도입은 SBOM(LIB·DEV) 등록 후(정본: sbom_inventory.json roles).

@@ -9,7 +9,7 @@
   duplicate : 같은 AC-n 이 정본 두 곳 이상에 정의됨           -> FAIL
 
 사용: python trace_lint.py [root] [--json out.json]
-종료 코드 0 = PASS, 1 = FAIL. 출력은 ASCII(cp949 콘솔 안전).
+종료 코드 0 = PASS, 1 = FAIL. 출력은 UTF-8 한글이 기본이다.
 """
 from __future__ import annotations
 
@@ -23,6 +23,15 @@ AC_LINE = re.compile(r"^\s*(?:[-*]|\|)\s*\**\s*(AC-(\d+))\b(.*)$", re.MULTILINE)
 FEATURE = re.compile(r"\bRFC-F\d{3}\b")
 PENDING = re.compile(r"\(pending:\s*[^)]+\)", re.IGNORECASE)
 TEST_AC = re.compile(r"^\s*def\s+test_ac(\d+)_\w*\s*\(", re.MULTILINE | re.IGNORECASE)
+
+
+def use_utf8_console() -> None:
+    """표준 출력·오류를 UTF-8로 고정한다(한글 출력 기본, cp949 콘솔에서도 깨지지 않게)."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
 
 
 def collect_spec(root: Path) -> tuple[dict, list[str]]:
@@ -49,6 +58,7 @@ def collect_spec(root: Path) -> tuple[dict, list[str]]:
 
 
 def collect_tests(root: Path) -> dict[str, list[str]]:
+    """tests/ 의 test_acN_ 함수를 AC 별로 모은다."""
     found: dict[str, list[str]] = {}
     tests = root / "tests"
     for path in sorted(tests.rglob("test_*.py")) if tests.is_dir() else []:
@@ -59,6 +69,7 @@ def collect_tests(root: Path) -> dict[str, list[str]]:
 
 
 def lint(root: Path) -> dict:
+    """정본 AC 와 시험을 대조해 상태별 행과 오류 목록을 만든다."""
     acs, dups = collect_spec(root)
     tests = collect_tests(root)
     rows = []
@@ -81,15 +92,17 @@ def lint(root: Path) -> dict:
 
 
 def main(argv=None) -> int:
+    """명령행 진입점."""
     ap = argparse.ArgumentParser()
     ap.add_argument("root", nargs="?", default=str(Path(__file__).resolve().parents[3]))
     ap.add_argument("--json", dest="json_out")
     a = ap.parse_args(argv)
+    use_utf8_console()
     report = lint(Path(a.root).resolve())
     for r in report["rows"]:
         print(f"{r['status']:<9} {r['ac']:<6} {str(r['feature']):<9} tests={r['tests']}")
     for e in report["errors"]:
-        print(("FAIL " + e).encode("ascii", "backslashreplace").decode("ascii"))
+        print("FAIL " + e)
     s = report["summary"]
     print(f"== {report['status']}: total {s['total']}, covered {s['covered']}, pending {s['pending']}, "
           f"uncovered {s['uncovered']}, orphan {s['orphan']}, duplicate {s['duplicate']}")

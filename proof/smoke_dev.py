@@ -1,4 +1,6 @@
-"""verify_dev - smoke test against the deployed DEV environment.
+"""verify_dev — DEV 에 배포된 환경을 대상으로 한 스모크 판정(GET /healthz 만).
+
+verify_dev - smoke test against the deployed DEV environment.
 
 Requires DEV_BASE_URL (e.g. https://<app>.azurewebsites.net). It only issues
 GET requests (/healthz). Without DEV_BASE_URL it reports NOT RUN and exits 2,
@@ -12,6 +14,7 @@ import urllib.request
 
 
 def main() -> int:
+    """DEV_BASE_URL 의 /healthz 에 GET 을 보내 판정한다. URL 이 없으면 NOT RUN(exit 2)."""
     base = os.environ.get("DEV_BASE_URL", "").rstrip("/")
     if not base:
         print("NOT RUN: DEV_BASE_URL is not set (no DEV deployment to verify)")

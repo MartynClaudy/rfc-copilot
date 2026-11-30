@@ -16,22 +16,32 @@ import re
 import sys
 
 BLOCK_RULES = [
-    (r"\brm\s+-(?:[a-zA-Z]*r[a-zA-Z]*f|[a-zA-Z]*f[a-zA-Z]*r)\b", "rm -rf is blocked; delete specific files explicitly"),
-    (r"\bdrop\s+(?:table|database|schema|index|view)\b", "DROP is blocked; write a reviewed migration instead"),
-    (r"\btruncate\b", "TRUNCATE is blocked"),
-    (r"\balter\s+table\b[^;]*\bdrop\b", "ALTER TABLE ... DROP is blocked"),
-    (r"\bdelete\s+from\s+[\w.\"]+\s*(?:;|$|\"|')", "DELETE without WHERE is blocked"),
-    (r"\bgit\s+push\b[^;&|]*(?:--force\b|\s-f\b)", "force push is blocked"),
+    (r"\brm\s+-(?:[a-zA-Z]*r[a-zA-Z]*f|[a-zA-Z]*f[a-zA-Z]*r)\b", "rm -rf 는 차단됩니다. 지울 파일을 하나씩 지정하세요"),
+    (r"\bdrop\s+(?:table|database|schema|index|view)\b", "DROP 은 차단됩니다. 리뷰를 거친 마이그레이션 파일로 작성하세요"),
+    (r"\btruncate\b", "TRUNCATE 는 차단됩니다"),
+    (r"\balter\s+table\b[^;]*\bdrop\b", "ALTER TABLE ... DROP 은 차단됩니다"),
+    (r"\bdelete\s+from\s+[\w.\"]+\s*(?:;|$|\"|')", "WHERE 없는 DELETE 는 차단됩니다"),
+    (r"\bgit\s+push\b[^;&|]*(?:--force\b|\s-f\b)", "강제 push 는 차단됩니다"),
 ]
 ASK_RULES = [
-    (r"\bgit\s+push\b", "git push changes the shared remote"),
-    (r"\b(?:az\s+group\s+delete|azd\s+down)\b", "deletes cloud resources"),
-    (r"\bkubectl\s+delete\b", "deletes cluster resources"),
-    (r"\bterraform\s+destroy\b", "destroys infrastructure"),
+    (r"\bgit\s+push\b", "git push 는 공유 원격 저장소를 바꿉니다"),
+    (r"\b(?:az\s+group\s+delete|azd\s+down)\b", "클라우드 리소스를 삭제합니다"),
+    (r"\bkubectl\s+delete\b", "클러스터 리소스를 삭제합니다"),
+    (r"\bterraform\s+destroy\b", "인프라를 삭제합니다"),
 ]
+
+
+def use_utf8_console() -> None:
+    """표준 출력·오류를 UTF-8로 고정한다(한글 출력 기본, cp949 콘솔에서도 깨지지 않게)."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
 
 
 def extract_text(payload: dict) -> str:
+    """훅 입력에서 검사할 텍스트(Bash 명령 또는 MCP 도구의 문자열 인자)를 뽑는다."""
     tool_input = payload.get("tool_input") or {}
     if payload.get("tool_name") == "Bash":
         return str(tool_input.get("command", ""))
@@ -40,7 +50,7 @@ def extract_text(payload: dict) -> str:
 
 
 def decide(payload: dict) -> tuple[str, str]:
-    """Return ("block" | "ask" | "allow", reason)."""
+    """차단(block)·확인(ask)·허용(allow) 중 하나와 사유를 돌려준다."""
     text = extract_text(payload)
     low = text.lower()
     for pattern, reason in BLOCK_RULES:
@@ -53,14 +63,16 @@ def decide(payload: dict) -> tuple[str, str]:
 
 
 def main() -> int:
+    """훅 진입점: 차단이면 exit 2(사유는 stderr 로 모델에 전달), 확인이면 ask JSON 을 출력한다."""
+    use_utf8_console()
     try:
         payload = json.loads(sys.stdin.read() or "{}")
     except json.JSONDecodeError:
-        print("guard_destructive: invalid hook input", file=sys.stderr)
+        print("BLOCKED guard_destructive: 훅 입력(JSON)을 읽을 수 없어 차단합니다", file=sys.stderr)
         return 2  # fail closed
     decision, reason = decide(payload)
     if decision == "block":
-        print(f"BLOCKED by guard_destructive: {reason}", file=sys.stderr)
+        print(f"BLOCKED guard_destructive(차단): {reason}", file=sys.stderr)
         return 2
     if decision == "ask":
         print(json.dumps({"hookSpecificOutput": {

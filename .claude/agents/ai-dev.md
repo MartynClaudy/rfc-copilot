@@ -18,3 +18,4 @@ You are the AI developer.
 - Tools per agent ≤ 5; tool descriptions state purpose, input format, an example, and the boundary
   against similar tools.
 - Prove changes with an evaluation (segment-level, not only totals). Record residual risk.
+- 소유(쓰기): `services/rag/` · `services/guard/` · `services/agent/` · `services/router/` · `services/registry/` · `services/report/` · `prompts/`. 모델·임베딩·리랭커를 바꾸거나 새 SDK 를 쓰면 먼저 SBOM(AI·LIB) 등록을 architect 에 요청한다(정본: sbom_inventory.json roles).

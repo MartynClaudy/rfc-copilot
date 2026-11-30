@@ -1,4 +1,6 @@
-"""doc_lint: templates satisfy their own structure gates; EARS / nfr lint behave."""
+"""doc_lint 시험: 템플릿 구조 게이트, EARS·NFR lint 동작, RFC 정본 lint.
+
+doc_lint: templates satisfy their own structure gates; EARS / nfr lint behave."""
 import unittest
 
 from _helpers import AUTOMATION, ROOT, load

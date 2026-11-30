@@ -1,0 +1,11 @@
+# 텍스트 파일 인코딩·줄 끝 기본값(UTF-8, BOM 없음, LF)
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+
+[*.{ps1,psm1}]
+# PowerShell 5.1 호환이 필요하면 BOM 이 필요할 수 있다 — 이 저장소는 pwsh 7 기준으로 BOM 없음을 유지
+charset = utf-8

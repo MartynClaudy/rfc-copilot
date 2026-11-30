@@ -1,19 +1,32 @@
 {
   "spec": {
-    "planning_paths": ["sdd/01_planning"],
+    "planning_paths": [
+      "sdd/01_planning"
+    ],
     "canonical_targets": "sdd/02_plan/canonical-targets"
   },
   "commands": {
     "build": "python -m compileall -q services proof .claude/hooks sdd/99_toolchain/01_automation",
     "proof": "python proof/run_proof.py",
     "deploy_dev": "azd deploy --environment dev",
-    "verify_dev": "python proof/smoke_dev.py"
+    "verify_dev": "python proof/smoke_dev.py",
+    "build_prod": "python sdd/99_toolchain/01_automation/comment_tool.py strip services build/prod/services",
+    "verify_prod_build": "python sdd/99_toolchain/01_automation/comment_tool.py verify-stripped build/prod/services",
+    "lint_comments_dev": "python sdd/99_toolchain/01_automation/comment_tool.py check services proof sdd/99_toolchain/01_automation .claude/hooks",
+    "lint_evidence": "python sdd/99_toolchain/01_automation/evidence_lint.py",
+    "sbom_check": "python sdd/99_toolchain/01_automation/sbom.py check",
+    "sbom_generate": "python sdd/99_toolchain/01_automation/sbom.py generate"
   },
   "artifacts": {
-    "proof_output": "tmp/proof-results.json"
+    "proof_output": "tmp/proof-results.json",
+    "prod_build": "build/prod",
+    "capture_evidence": "sdd/04_verify/evidence",
+    "sbom": "sdd/03_build/sbom/rfc-copilot.cdx.json"
   },
   "integrations": {
-    "github": { "issue_label": "agentic-dev" }
+    "github": {
+      "issue_label": "agentic-dev"
+    }
   },
-  "notes": "AC ID(AC-n)는 sdd/01_planning 의 EARS 문장 ID와 1:1이며 저장소 전체에서 유일하다. 각 AC 행에 기능 코드 RFC-Fnnn 을 병기한다. 테스트 함수 test_acN_ 이 AC-N 으로 매핑된다. deploy_dev/verify_dev 는 Azure 리소스가 있을 때만(P7) 실행한다."
+  "notes": "AC ID(AC-n)는 sdd/01_planning 의 EARS 문장 ID와 1:1이며 저장소 전체에서 유일하다. 각 AC 행에 기능 코드 RFC-Fnnn 을 병기한다. 테스트 함수 test_acN_ 이 AC-N 으로 매핑된다. deploy_dev/verify_dev 는 Azure 리소스가 있을 때만(P7) 실행한다. DEV·STG 소스는 한국어 docstring 필수(lint_comments_dev), PROD 는 build_prod 로 주석·docstring 을 제거한 산출물만 배포(verify_prod_build). 화면이 있는 기능·프로세스 검증은 캡처 + Claude Code 판독 기록(lint_evidence)이 산출물이다. 구성요소(의존성·모델·데이터 원천·서비스)와 소유 역할의 정본은 sbom_inventory.json 이며, 단계 종료 시 sbom_generate 후 sbom_check(C1~C10) PASS 가 필요하다."
 }
