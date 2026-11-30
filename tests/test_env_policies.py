@@ -155,3 +155,15 @@ def test_capture_rule_skill_and_template_present():
     tpl = (ROOT / "sdd" / "99_toolchain" / "03_templates" / "capture_review.md").read_text(encoding="utf-8")
     for sec in evidence_lint.REQUIRED:
         assert sec in tpl
+
+
+def test_prod_build_carries_non_python_assets_and_strips_html_comments(tmp_path):
+    """회귀(S6 배포 준비 중 발견): PROD 빌드가 .py 만 옮겨 화면·도구 계약·레지스트리·라우팅 규칙이 빠지던 결함."""
+    out = tmp_path / "prod" / "services"
+    assert comment_tool.cmd_strip(ROOT / "services", out) == []
+    for rel in ("web/index.html", "agent/tools.schema.json", "registry/agents.yaml", "router/routing_rules.yaml"):
+        assert (out / rel).is_file(), rel
+    html = (out / "web" / "index.html").read_text(encoding="utf-8")
+    assert "<!--" not in html and "RealField Copilot" in html and "/v1/chat/stream" in html
+    assert (out / "agent" / "tools.schema.json").read_bytes() == (ROOT / "services" / "agent" / "tools.schema.json").read_bytes()
+    assert comment_tool.cmd_verify_stripped(out) == []

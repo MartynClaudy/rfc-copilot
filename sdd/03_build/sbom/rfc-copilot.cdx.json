@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:0c92d3fd-6aa2-5ede-ba56-1677482d46b5",
+  "serialNumber": "urn:uuid:79a776e8-4ca1-56ff-9793-9b9d34c3c2b6",
   "version": 1,
   "metadata": {
     "tools": {
@@ -582,7 +582,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "8ddbe2b981ccc4d46fd4244cbe928b4dcf197227b51fbfef15c820ae04ca51fa"
+          "content": "f875949e65a820e05a0b2723fe032926921dea122b28919d49a4132ff3c44031"
         }
       ],
       "properties": [
@@ -2898,7 +2898,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "2ff88b0aee1036241e3726fdce54e7e44dd7d74bfbec2913cd9449eea727246c"
+          "content": "d3d0017ddf259e78466fb9ed4d2175b0fd773359acd84e9ee50ab4caaabe0a64"
         }
       ],
       "properties": [
@@ -2950,7 +2950,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "01247e493adfecf4be6a86f2b7cdeb76c92997ad895264951809865fe7fd3db3"
+          "content": "3dcbcc4fdc9d3e41e443f964d7f57267cce4789dfd618688832582d0ac66e56c"
         }
       ],
       "properties": [
@@ -3101,7 +3101,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "c399ac069ba01722507e64586cd27675d1465f77563159cd7cbfcd030b2c3116"
+          "content": "a60a889eff4a8a6953fcb8c8b35083420be6415f39ff4a6a92af5e2c0f165c03"
         }
       ],
       "properties": [
@@ -3150,6 +3150,12 @@
           }
         }
       ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "b54a38a3de3052daac007af4488b5aa716bb4165bb2c3edb906feec7f39e7d64"
+        }
+      ],
       "properties": [
         {
           "name": "rfc:layer",
@@ -3157,7 +3163,7 @@
         },
         {
           "name": "rfc:status",
-          "value": "planned"
+          "value": "present"
         },
         {
           "name": "rfc:owner",
@@ -3196,6 +3202,12 @@
           }
         }
       ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "cc1db3ed5f9d1471166091d53d9524e3134952c0a907cbadb2d6a08ffeea260e"
+        }
+      ],
       "properties": [
         {
           "name": "rfc:layer",
@@ -3203,7 +3215,7 @@
         },
         {
           "name": "rfc:status",
-          "value": "planned"
+          "value": "present"
         },
         {
           "name": "rfc:owner",

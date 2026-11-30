@@ -12,8 +12,8 @@
 | AI | AI 모델·프롬프트·설정 | 6 | 2 | 3 | 1 | 12 |
 | DAT | 데이터 원천·참조 데이터 | 2 | 3 | 4 | 7 | 16 |
 | PLT | 클라우드·외부 서비스 | 0 | 18 | 1 | 0 | 19 |
-| DEV | 개발·검증·전달 도구 | 9 | 10 | 0 | 0 | 19 |
-| **계** | | **32** | **43** | **8** | **10** | **93** |
+| DEV | 개발·검증·전달 도구 | 11 | 8 | 0 | 0 | 19 |
+| **계** | | **34** | **41** | **8** | **10** | **93** |
 
 ## 2. 역할 × 층 (구성요소 수, 금지 포함)
 
@@ -131,8 +131,8 @@
 | DEV-07 | 평가 하네스 evals/(골든셋·레드팀·run_eval) | RC-11 | — | RFC 팀 | LicenseRef-internal | present | `test-dev` | P6-S1·S2 | — |
 | DEV-08 | FakeModel(대본형 결정적 모델 스텁) | — | — | RFC 팀 | LicenseRef-internal | planned | `ai-dev` | P5-S2 | — |
 | DEV-09 | 스모크 proof/smoke_dev.py(healthz·SSE 첫 이벤트) | RG-09 | — | RFC 팀 | LicenseRef-internal | present | `infra-dev` | P7-S2 | — |
-| DEV-10 | GitHub · Actions 워크플로(PR 게이트·릴리스·카나리) | RX-03·RC-16 | — | GitHub | GitHub 서비스 약관 | planned | `infra-dev` | P7-S2 | — |
-| DEV-11 | IaC infra/(main.bicep·modules·bicepparam) | RI-01~16 | — | RFC 팀 | LicenseRef-internal | planned | `infra-dev` | P7-S1 | — |
+| DEV-10 | GitHub · Actions 워크플로(PR 게이트·릴리스·카나리) | RX-03·RC-16 | — | GitHub | GitHub 서비스 약관 | present | `infra-dev` | P7-S2 | — |
+| DEV-11 | IaC infra/(main.bicep·modules·bicepparam) | RI-01~16 | — | RFC 팀 | LicenseRef-internal | present | `infra-dev` | P7-S1 | — |
 | DEV-12 | Azure CLI · Bicep · azd | — | — | Microsoft | MIT | planned | `infra-dev` | P7 | — |
 | DEV-13 | MCP postgres 서버(${PG_MCP_PACKAGE}, 읽기 전용 rfc_reader) | — | 패키지 미고정 | 커뮤니티(선정 필요) | 선정 시 확인 | planned | `db-dev` | P4-S2 | — |
 | DEV-14 | MCP realfield-docs(HTTP, 정본 문서 조회) | — | — | RFC 팀 | LicenseRef-internal | planned | `orchestrator` | P2 | — |

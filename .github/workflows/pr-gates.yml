@@ -1,0 +1,67 @@
+# PR 게이트(RG-01·04·06·07·08 일부·14) — 하나라도 실패하면 병합을 막는다(PPT 22·60장).
+# 아직 대상이 없는 게이트(RG-02 ADR lint · RG-03 NFR lint · RG-05 평가셋)는 통과로 꾸미지 않고 넣지 않았다.
+# 현재 상태는 sdd/04_verify/gates_status.md 가 정본이다.
+name: pr-gates
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: "1"
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: RG-01 EARS lint(정본 AC)
+        run: python sdd/99_toolchain/01_automation/doc_lint.py ears sdd/01_planning/01_feature/*_feature_spec.md --min 40 --all-patterns
+
+      - name: RG-14 추적성(AC ↔ 시험 고아 0)
+        run: python sdd/99_toolchain/01_automation/trace_lint.py
+
+      - name: RG-14 SBOM·레지스트리 판정
+        run: python sdd/99_toolchain/01_automation/sbom.py check
+
+      - name: DEV·STG 주석 게이트(한국어 docstring)
+        run: python sdd/99_toolchain/01_automation/comment_tool.py check services proof sdd/99_toolchain/01_automation .claude/hooks
+
+      - name: 화면 캡처 판독 기록 게이트
+        run: python sdd/99_toolchain/01_automation/evidence_lint.py
+
+      - name: RG-04 proof(RG-06 레드팀 세트 포함)
+        run: python proof/run_proof.py
+
+      - name: RG-07 시크릿 스캔
+        run: python sdd/99_toolchain/01_automation/secret_scan.py .
+
+      - name: RG-08 IaC build·lint(what-if 는 릴리스 워크플로)
+        run: |
+          az bicep install
+          az bicep build --file infra/main.bicep --stdout > /dev/null
+          az bicep lint --file infra/main.bicep
+
+      - name: PROD 빌드(주석·docstring 제거) 검증
+        run: |
+          python sdd/99_toolchain/01_automation/comment_tool.py strip services build/prod/services
+          python sdd/99_toolchain/01_automation/comment_tool.py verify-stripped build/prod/services
+
+      - name: proof 결과 보관
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: proof-results
+          path: tmp/proof-results.json
+          if-no-files-found: warn

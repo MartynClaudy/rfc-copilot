@@ -1,0 +1,120 @@
+# 릴리스(RSD-12, PPT 22·60장): PR 게이트 → what-if(삭제 0) → 이미지 빌드 → 스테이징 슬롯 → 스모크 → 스왑 → 5분 관찰 → 실패 시 재스왑.
+#
+# ⚠ 실행 전제(아직 없음 — sdd/04_verify/gates_status.md 참고):
+#   - Azure 자원(infra/main.bicep 배포), GitHub Environment(dev·stg·prod)와 보호 규칙(prod 는 사람 승인 = RG-12·A4)
+#   - GitHub Variables: AZURE_CLIENT_ID · AZURE_TENANT_ID · AZURE_SUBSCRIPTION_ID(OIDC 연합 — 비밀이 아님) · AZ_RG · ACR_NAME · WEBAPP_NAME · APPINSIGHTS_APP_ID
+#   - 클라이언트 시크릿은 만들지 않는다(OIDC). 시크릿이 필요하면 GitHub Secrets 로만 ${{ secrets.NAME }} 참조.
+#   - 운영 데이터 저장소 어댑터(PostgreSQL)가 아직 없어, 지금 이미지는 시험용 가상 데이터 시연 서버다.
+# 에이전트 버전 승격(카나리 10%·24 h·10분 롤백)은 services/registry/release.py 의 판정을 따른다(AC-45·46).
+name: release
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 배포 환경
+        type: choice
+        options: [dev, stg, prod]
+        default: dev
+
+permissions:
+  id-token: write   # OIDC 연합 로그인
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  gates:
+    uses: ./.github/workflows/pr-gates.yml
+
+  build:
+    needs: gates
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Azure 로그인(OIDC — 키 없음)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: RG-08 what-if — 삭제 변경 0건(A6)
+        run: |
+          az deployment group what-if \
+            --resource-group "${{ vars.AZ_RG }}" \
+            --template-file infra/main.bicep \
+            --parameters "infra/main.${{ inputs.environment }}.bicepparam" \
+            --no-pretty-print > whatif.json
+          python sdd/99_toolchain/01_automation/whatif_gate.py whatif.json
+
+      - name: PROD 빌드(주석 제거본) — prod 만
+        if: inputs.environment == 'prod'
+        run: |
+          python sdd/99_toolchain/01_automation/comment_tool.py strip services build/prod/services
+          python sdd/99_toolchain/01_automation/comment_tool.py verify-stripped build/prod/services
+
+      - name: 이미지 빌드(ACR, 관리자 계정 끔 — OIDC 토큰으로 빌드)
+        run: |
+          DOCKERFILE=infra/docker/chat-api.Dockerfile
+          if [ "${{ inputs.environment }}" = "prod" ]; then DOCKERFILE=infra/docker/chat-api.prod.Dockerfile; fi
+          az acr build --registry "${{ vars.ACR_NAME }}" --image "chat-api:${{ github.sha }}" --file "$DOCKERFILE" .
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}   # prod 는 Environment 보호 규칙으로 사람 승인(RG-12)
+    env:
+      PYTHONUTF8: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Azure 로그인(OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      - name: 스테이징 슬롯에 새 이미지(관리 ID 로 ACR pull)
+        run: |
+          az webapp config container set \
+            --resource-group "${{ vars.AZ_RG }}" --name "${{ vars.WEBAPP_NAME }}" --slot staging \
+            --container-image-name "${{ vars.ACR_NAME }}.azurecr.io/chat-api:${{ github.sha }}"
+          az webapp restart --resource-group "${{ vars.AZ_RG }}" --name "${{ vars.WEBAPP_NAME }}" --slot staging
+
+      - name: RG-09 스모크(healthz 200 · 첫 이벤트 2초 미만 · 종료 이벤트 1개)
+        run: python proof/smoke_dev.py --url "https://${{ vars.WEBAPP_NAME }}-staging.azurewebsites.net"
+
+      - name: 슬롯 스왑(A4 운영 배포)
+        run: |
+          az webapp deployment slot swap \
+            --resource-group "${{ vars.AZ_RG }}" --name "${{ vars.WEBAPP_NAME }}" --slot staging --target-slot production
+
+      - name: RG-10 5분 관찰 — 실패 요청 비율 1% 초과면 재스왑(롤백)
+        run: |
+          sleep 300
+          RATE=$(az monitor app-insights query --app "${{ vars.APPINSIGHTS_APP_ID }}" \
+            --analytics-query "requests | where timestamp > ago(5m) | summarize r = todouble(countif(success == false)) / count()" \
+            --query "tables[0].rows[0][0]" -o tsv)
+          echo "5분 실패율: ${RATE:-0}"
+          if python -c "import sys; sys.exit(0 if float('${RATE:-0}' or 0) > 0.01 else 1)"; then
+            echo "오류율 1% 초과 — 재스왑(롤백)"
+            az webapp deployment slot swap \
+              --resource-group "${{ vars.AZ_RG }}" --name "${{ vars.WEBAPP_NAME }}" --slot staging --target-slot production
+            exit 1
+          fi

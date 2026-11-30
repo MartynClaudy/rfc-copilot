@@ -66,4 +66,4 @@
 
 ## 4. AC ↔ 시험 추적
 
-표를 손으로 적지 않습니다. 현재 상태는 `python sdd/99_toolchain/01_automation/trace_lint.py`가 정본입니다(2026-11-30 S5 후: AC 53 · covered 51 · pending 2 · 고아 0).
+표를 손으로 적지 않습니다. 현재 상태는 `python sdd/99_toolchain/01_automation/trace_lint.py`가 정본입니다(2026-11-30 S6 후: AC 53 · covered 53 · pending 0 · 고아 0). 게이트 RG-01~14 판정은 `04_verify/gates_status.md`.

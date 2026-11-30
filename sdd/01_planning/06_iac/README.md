@@ -1,5 +1,135 @@
-# 01_planning/06_iac
+# 01_planning/06_iac — RFC Azure 배치 IaC 명세
 
-IaC 명세(Bicep/azd, k8s). 실제 코드는 `infra/`.
+| 문서 ID | 주차·단계 | 작성일 | 입력(근거) | 상태 |
+|---|---|---|---|---|
+| RFC-IAC-01 | P7-S1 · IaC 명세(슬라이스 S6) | 2026-11-30 | PPT 8·14·21장 · ADR-101~105 | 초안 |
 
-- (차시 진행에 따라 채운다)
+> 실제 코드는 `infra/`(Bicep, 리소스 그룹 범위)입니다. 원칙: VNet 서브넷 4개 · Private Endpoint 5개 · 공용 접근 0개 · 앱은 관리 ID(uami)로 키 없이 접근(PPT 8·14장).
+> 로컬 검증(build · lint)까지만 끝났습니다. Azure 구독에 접속하는 what-if · provision 은 아직 실행하지 않았습니다(사용자 승인 대상).
+
+## 1. 파일 구성
+
+| 파일 | 내용 |
+|---|---|
+| `infra/main.bicep` | 리소스 그룹 범위 진입점. 파라미터 · 이름 규칙 · 태그 · 모듈 연결 · 출력(이름·엔드포인트만) |
+| `infra/main.dev.bicepparam` | dev 환경 파라미터. 실제 비밀·이메일 없음(이메일은 비워 둠) |
+| `infra/modules/network.bicep` | VNet · 서브넷 4 · NSG 4 · 사설 DNS 영역 6 + VNet 링크 |
+| `infra/modules/private-endpoint.bicep` | PE 1개 + privateDnsZoneGroups (5개 PE 공용) |
+| `infra/modules/identity.bicep` | 사용자 할당 관리 ID uami |
+| `infra/modules/security.bicep` | Key Vault + PE + 역할 + 감사 진단 |
+| `infra/modules/data.bicep` | PostgreSQL 16 · Redis · Storage(raw · evidence) + PE + 역할 |
+| `infra/modules/ai.bicep` | Azure OpenAI 계정 · AI Search + PE + 역할 |
+| `infra/modules/app.bicep` | ACR · App Service Plan · Web App(chat-api) + staging 슬롯 · Container Apps 환경 |
+| `infra/modules/gateway.bicep` | APIM AI 게이트웨이(조건부 `enableApim`) |
+| `infra/modules/monitoring.bicep` | Log Analytics · App Insights(워크스페이스 기반) + 역할 |
+| `infra/modules/budget.bicep` | 리소스 그룹 예산(월, 50·80·100% 알림) |
+
+이름 규칙: `${prefix}-${env}-<약어>`, 전역 고유가 필요한 리소스만 `-${uniqueString(resourceGroup().id)}` 접미사(Storage · ACR 은 하이픈 없이 소문자). 모든 리소스 태그: `team` · `week` · `owner`(파라미터) + `app='rfc'`. 위치는 파라미터(기본 `resourceGroup().location`).
+
+## 2. 리소스 목록
+
+| RI-ID | 리소스 | 모듈 | 공용 접근 | 인증 |
+|---|---|---|---|---|
+| RI-01 | App Service(Linux P1v3) · Web App chat-api + staging 슬롯 | app | 인바운드 진입점(RTB-1, HTTPS 전용) · 아웃바운드는 VNet 통합 route all | Entra(Easy Auth 는 앱 등록 후) · FTP/SCM 기본 인증 끔 · uami |
+| RI-02 | ACR(Premium) | app | `Disabled`(파라미터, 결정 D-ACR 대기) | 관리자 계정 끔 · AcrPull(uami) |
+| RI-03 | APIM AI 게이트웨이(Developer, 조건부) | gateway | 외부 모드(생성 시 차단 불가) — 내부 모드 결정 대기 | uami(→ OpenAI) |
+| RI-04 | Azure OpenAI 계정(kind OpenAI, S0) | ai | `Disabled` + PE | 로컬 인증 끔 · Entra 만 |
+| RI-07 | AI Search(basic) | ai | `disabled` + PE | 로컬 인증 끔 · Entra 만 |
+| RI-08 | PostgreSQL Flexible Server 16 | data | `Disabled`(snet-pg 위임 + 사설 DNS) | Entra 만(passwordAuth Disabled) · 관리자 비밀번호 없음 |
+| RI-09 | Redis(Standard C1) | data | `Disabled` + PE | Entra(`aad-enabled`) · 액세스 키 인증 끔 · TLS 1.2 |
+| RI-10 | Storage(StorageV2, Blob: raw · evidence) | data | `Disabled` + PE(blob) | 공유 키 끔 · 익명 공개 끔 · TLS 1.2 · OAuth 기본 |
+| RI-11 | Key Vault(standard) | security | `Disabled` + PE | RBAC 권한 모델 · 퍼지 보호 |
+| RI-12 | App Insights + Log Analytics | monitoring | 공용 수집 유지(AMPLS 결정 대기) | App Insights 로컬 인증 끔(Entra 수집) |
+| RI-13 | VNet 10.40.0.0/16 · NSG 4 · 사설 DNS 6 | network | — | — |
+| RI-14 | Container Apps 관리 환경(워크로드 프로필, internal) | app | 내부 전용(`internal: true`) | 로그는 azure-monitor + 진단 설정(공유 키 없음) |
+| RI-15 | 사용자 할당 관리 ID uami | identity | — | 역할 할당 6개(§4) |
+| RI-16 | 예산(Microsoft.Consumption/budgets) | budget | — | 알림: 이메일 파라미터 + RG Owner 역할 |
+
+빌드 기준 리소스 수: `main.json` 최상위 `resources` 9개(모듈 배포). 모듈 안까지 펼치면 리소스 61개(반복 펼침, 조건부 3개 포함: APIM · PG Entra 관리자 · App Service 진단) + 중첩 배포 5개(PE 모듈).
+
+## 3. 서브넷 · Private Endpoint · 사설 DNS
+
+| 서브넷 | 주소 | 위임 | 용도 |
+|---|---|---|---|
+| snet-app | 10.40.1.0/24 | Microsoft.Web/serverFarms | RI-01 VNet 통합(`vnetRouteAllEnabled`, 이미지 풀도 VNet 경유) |
+| snet-aca | 10.40.4.0/23 | Microsoft.App/environments | RI-14 워크로드 프로필 환경(internal) |
+| snet-pg | 10.40.6.0/24 | Microsoft.DBforPostgreSQL/flexibleServers | RI-08 VNet 주입 |
+| snet-pe | 10.40.8.0/24 | 없음 | PE 5개 전용(네트워크 정책 켬) |
+
+| PE | 대상 | groupId | 사설 DNS 영역 |
+|---|---|---|---|
+| `<kv>-pe` | RI-11 Key Vault | vault | privatelink.vaultcore.azure.net |
+| `<oai>-pe` | RI-04 Azure OpenAI | account | privatelink.openai.azure.com |
+| `<srch>-pe` | RI-07 AI Search | searchService | privatelink.search.windows.net |
+| `<redis>-pe` | RI-09 Redis | redisCache | privatelink.redis.cache.windows.net |
+| `<st>-blob-pe` | RI-10 Storage Blob | blob | privatelink.blob.core.windows.net(`environment().suffixes.storage`) |
+| (PE 아님) | RI-08 PostgreSQL | 서브넷 위임 | privatelink.postgres.database.azure.com |
+
+6개 영역 모두 VNet 링크(자동 등록 끔). 각 PE 는 `privateDnsZoneGroups` 로 A 레코드를 자동 등록합니다.
+검증 항목: VNet 주입 PostgreSQL 의 사설 DNS 영역은 이름이 `.postgres.database.azure.com` 으로 끝나야 합니다. PPT 정본 이름(privatelink.…)을 그대로 쓰며, what-if 단계에서 수락 여부를 확인합니다.
+
+## 4. 역할 할당(최소 권한, 리소스 범위, 주체 = uami)
+
+| # | 역할(내장) | 역할 정의 ID | 범위 | 이유 |
+|---|---|---|---|---|
+| 1 | AcrPull | 7f951dda-4ed3-4680-a7ca-43fe172d538d | RI-02 ACR | App Service · ACA 이미지 풀 |
+| 2 | Key Vault Secrets User | 4633458b-17de-408a-b874-0445c86b69e6 | RI-11 Key Vault | 외부 API 키 읽기 |
+| 3 | Cognitive Services OpenAI User | 5e0bd9bd-7b93-4f28-af87-19fc36ad61bd | RI-04 OpenAI | 모델 호출(앱 · APIM) |
+| 4 | Search Index Data Reader | 1407120a-92aa-4202-b7e9-c0e197c71c8f | RI-07 Search | 정책 RAG 검색(읽기) |
+| 5 | Storage Blob Data Reader | 2a2b9908-6ea1-4ae2-8e65-a410df84e7d1 | RI-10 Storage | 근거 파일 읽기 |
+| 6 | Monitoring Metrics Publisher | 3913510d-42f4-4e42-8a64-420c390055eb | RI-12 App Insights | 로컬 인증 끈 App Insights 에 Entra 로 수집(PPT "RBAC 6개 역할") |
+| (데이터 평면) | Redis 접근 정책 Data Contributor | — | RI-09 Redis | 세션 읽기·쓰기(Azure RBAC 아님) |
+| (DB 내부) | `rfc_reader`(SELECT 만) | — | RI-08 PostgreSQL | 배포 후 Entra 관리자가 마이그레이션으로 생성(사람 승인, IaC 밖) |
+
+키 · 연결 문자열 · 비밀번호는 출력(outputs)과 파라미터 기본값 어디에도 없습니다. 앱 설정에는 엔드포인트 · uami 클라이언트 ID · App Insights 연결 문자열(Entra 수집 전용, 로컬 인증 꺼짐)만 들어갑니다.
+쓰기 권한(색인 쓰기 · Blob 쓰기 · PG 적재)은 ingest 잡 설계 시 별도 ID 로 결정합니다.
+
+## 5. 신뢰 경계(RTB-1~6) 대응 — PPT 21장
+
+| 경계 | PPT 통제 | IaC 반영 | IaC 밖(다른 계층) |
+|---|---|---|---|
+| RTB-1 사용자 ↔ API | Entra 인증 · 세션 소유 · 레이트 · 입력 가드 | Web App `httpsOnly` · TLS 1.2 · FTPS 끔 · 기본 게시 인증 끔 | Easy Auth/Entra 앱 등록, 레이트·입력 가드(앱) |
+| RTB-2 루프 ↔ 결과 | 결과 = 데이터 · 트리밍 | — | 앱 코드(가드레일) |
+| RTB-3 앱 ↔ 모델 | APIM · 민감 라우팅 · 콘텐츠 필터 · MI | APIM(조건부) · OpenAI 로컬 인증 끔 · uami 역할 3번 · PE | APIM 정책, 민감 라우팅(RI-06 결정 후), 콘텐츠 필터(모델 배포 시) |
+| RTB-4 앱 ↔ 데이터 | rfc_reader SELECT 만 · SQL 가드 | PG Entra 만 · 비밀번호 인증 끔 · 공용 접근 끔 · Search/Blob 읽기 역할만 | `rfc_reader` 생성 마이그레이션, SQL 가드 · 5 s · LIMIT 200(앱) |
+| RTB-5 VNet ↔ 인터넷 | PE 5개 · 공용 접근 0 · 아웃바운드 통제 | PE 5 · DNS 6 · 7개 리소스 publicNetworkAccess Disabled · route all · NSG 4 | 아웃바운드 통제(NAT/Firewall) 결정 대기 |
+| RTB-6 개발 ↔ 운영 | OIDC 연합 · 환경 보호 · 게이트 · 시크릿 스캔 | 키 없는 배포 전제(게시 자격 증명 끔 · ACR 관리자 끔) | OIDC 연합 자격 증명 · GitHub 환경 보호(CI 설정) |
+
+## 6. 만들지 않은 것과 이유
+
+| 항목 | 이유 | 다음 단계 |
+|---|---|---|
+| RI-06 자체 호스팅 VM(민감 요청 전용 모델) | 결정 D5(모델·호스팅) 대기 | D5 확정 후 별도 모듈 추가 |
+| RI-04 Azure OpenAI 모델 배포(deployments) | 모델 이름·버전·용량이 D5 · P7 대기 | 결정 후 `accounts/deployments` 추가 |
+| RI-05 Azure OpenAI 보조 리전 | APIM 백엔드 풀(429·5xx 폴백 ≤ 3) 설계와 함께 결정 | D5 이후 |
+| RI-03 APIM 내부(VNet) 모드 · API · 정책 | 내부 모드는 SKU·비용 결정 대기, 정책은 모델 배포 이후 | 외부 모드로 조건부 생성(`enableApim`) |
+| ACR Private Endpoint(결정 D-ACR) | PPT PE 5개 범위 밖. 공용 접근 Disabled 상태에서는 이미지 풀·GitHub 호스티드 러너 푸시 경로가 없음 | ① ACR PE + privatelink.azurecr.io 추가 또는 ② 자체 호스팅 러너/ACR Tasks 중 결정 |
+| AMPLS(App Insights 사설 수집) | DNS 영역 추가가 필요해 PPT 범위 밖 | 결정 대기 |
+| RI-16 경보 규칙(가용성 · 오류율) | 임계값이 SLO(08_nonfunctional) 확정 대기 | 예산만 생성 |
+| Container Apps 앱 · 잡(retrieval · alert · ingest) | 앱/잡 정의는 배포 파이프라인 범위 | 환경까지만 생성 |
+
+## 7. 실행 명령
+
+| 구분 | 명령 | 조건 |
+|---|---|---|
+| 로컬 빌드 | `az bicep build --file infra/main.bicep` (생성된 `infra/main.json` 은 커밋하지 않고 삭제) | 자유 |
+| 로컬 린트 | `az bicep lint --file infra/main.bicep` | 자유 |
+| 파라미터 빌드 | `az bicep build-params --file infra/main.dev.bicepparam --outfile <임시 경로>` | 자유 |
+| what-if | `az deployment group what-if -g <rg> --parameters infra/main.dev.bicepparam` | **사용자 승인 후**(구독 접속) |
+| 배포 | `az deployment group create …` / `azd provision` | **사용자 승인 후**, what-if 결과 검토 뒤 |
+
+Windows 콘솔(cp949)에서 `--stdout` 을 쓰면 한글 설명 때문에 Azure CLI 가 `UnicodeEncodeError` 로 실패합니다. `PYTHONUTF8=1` · `PYTHONIOENCODING=utf-8` 을 설정하거나 파일 출력(`--outfile`)을 씁니다.
+배포 전에 채울 값: `apimPublisherEmail`(enableApim 이 true 일 때), `budgetContactEmails`(선택), `pgEntraAdminObjectId` · `pgEntraAdminName`(선택), `monthlyBudgetAmount`(임시 500).
+
+## 8. 게이트 결과(로컬, 2026-11-30, Bicep CLI 0.49.2)
+
+| 게이트 | 명령 | 결과 |
+|---|---|---|
+| 빌드 | `az bicep build --file infra/main.bicep` | 종료 코드 0, 출력 없음(오류 0 · 경고 0) |
+| 린트 | `az bicep lint --file infra/main.bicep` | 종료 코드 0, 출력 없음(경고 0 · 오류 0). `bicepconfig.json` 없음(린터 기본 규칙 그대로) |
+| 파라미터 | `az bicep build-params --file infra/main.dev.bicepparam` · `az bicep lint --file infra/main.dev.bicepparam` | 종료 코드 0, 경고 0 |
+| 비밀 검사 | `python sdd/99_toolchain/01_automation/secret_scan.py infra` | `secret_scan: 0 finding(s)` |
+| 인코딩 | `infra/` 12개 파일 | UTF-8(BOM 없음) · LF |
+
+과정 기록: 첫 빌드에서 `BCP037`(ACR `anonymousPullEnabled` 가 API 2023-07-01 에 없음) 경고 1건 → 속성 제거(기본값이 꺼짐)로 해결. 이후 경고 0.
+미실행: what-if · provision(사용자 승인 대상).

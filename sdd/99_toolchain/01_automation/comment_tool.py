@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import ast
 import io
+import re
 import shutil
 import sys
 import tokenize
@@ -129,11 +130,30 @@ def cmd_strip(src: Path, out: Path) -> list[str]:
             compile(stripped, str(target), "exec")
         except SyntaxError as exc:
             errors.append(f"{target}: 제거 후 컴파일 실패 — {exc}")
+    # .py 가 아닌 실행 자산(화면·도구 계약·레지스트리·라우팅 규칙)도 옮긴다 — 빠지면 PROD 가 돌지 않는다(S6 에서 발견).
+    # HTML 은 <!-- --> 주석을 지운다. JSON 형식 YAML·JSON 은 그대로(주석 문법이 없고 _note 는 데이터).
+    for p in sorted(src.rglob("*")):
+        if not p.is_file() or p.suffix in (".py", ".pyc") or any(part in SKIP_DIRS for part in p.relative_to(src).parts):
+            continue
+        target = out / p.relative_to(src)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        if p.suffix == ".html":
+            target.write_text(strip_html_comments(p.read_text(encoding="utf-8")), encoding="utf-8", newline="\n")
+        else:
+            shutil.copyfile(p, target)
     return errors
 
 
+_HTML_COMMENT = re.compile(r"<!--.*?-->\s*", re.DOTALL)
+
+
+def strip_html_comments(html: str) -> str:
+    """HTML 주석(<!-- -->)을 지운다. 스크립트 안의 코드는 건드리지 않는다."""
+    return _HTML_COMMENT.sub("", html)
+
+
 def cmd_verify_stripped(out: Path) -> list[str]:
-    """PROD 게이트: 산출물에 주석·docstring 이 하나라도 남아 있으면 실패."""
+    """PROD 게이트: 산출물에 주석·docstring 이 하나라도 남아 있으면 실패(파이썬 주석·docstring, HTML 주석)."""
     errors: list[str] = []
     files = list(_py_files(out))
     if not files:
@@ -142,6 +162,9 @@ def cmd_verify_stripped(out: Path) -> list[str]:
         c, d = count_leftovers(p.read_text(encoding="utf-8"))
         if c or d:
             errors.append(f"{p.relative_to(out).as_posix()}: 주석 {c}개 · docstring {d}개 남음")
+    for p in sorted(out.rglob("*.html")):
+        if "<!--" in p.read_text(encoding="utf-8"):
+            errors.append(f"{p.relative_to(out).as_posix()}: HTML 주석이 남음")
     return errors
 
 
