@@ -161,9 +161,24 @@ var siteConfig = {
   scmMinTlsVersion: '1.2'
   http20Enabled: true
   vnetRouteAllEnabled: true
-  healthCheckPath: '/health'
+  healthCheckPath: '/v1/healthz' // services/api/server.py 의 헬스 경로와 같아야 한다(tests/test_workflows.py)
   appSettings: concat(baseAppSettings, endpointAppSettings)
 }
+
+// 접근 제한(결정 X7): 운영 슬롯은 사용자 진입점(RTB-1)이라 공개, 배포 콘솔(SCM/Kudu)은 거부.
+// staging 슬롯은 앱·SCM 모두 기본 거부 — 릴리스 스모크 동안만 러너 IP 를 임시 허용한다(release.yml).
+// IP 제한은 슬롯에 고정되는 설정이라 스왑해도 운영 ↔ staging 사이로 옮겨지지 않는다.
+var prodSiteConfig = union(siteConfig, {
+  ipSecurityRestrictionsDefaultAction: 'Allow'
+  scmIpSecurityRestrictionsDefaultAction: 'Deny'
+  scmIpSecurityRestrictionsUseMain: false
+})
+
+var stagingSiteConfig = union(siteConfig, {
+  ipSecurityRestrictionsDefaultAction: 'Deny'
+  scmIpSecurityRestrictionsDefaultAction: 'Deny'
+  scmIpSecurityRestrictionsUseMain: false
+})
 
 resource web 'Microsoft.Web/sites@2024-04-01' = {
   name: webAppName
@@ -183,7 +198,7 @@ resource web 'Microsoft.Web/sites@2024-04-01' = {
     keyVaultReferenceIdentity: uamiId
     virtualNetworkSubnetId: appSubnetId
     vnetImagePullEnabled: true
-    siteConfig: siteConfig
+    siteConfig: prodSiteConfig
   }
   dependsOn: [
     acrPull
@@ -227,7 +242,7 @@ resource staging 'Microsoft.Web/sites/slots@2024-04-01' = {
     keyVaultReferenceIdentity: uamiId
     virtualNetworkSubnetId: appSubnetId
     vnetImagePullEnabled: true
-    siteConfig: siteConfig
+    siteConfig: stagingSiteConfig
   }
 }
 

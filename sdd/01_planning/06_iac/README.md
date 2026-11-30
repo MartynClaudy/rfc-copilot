@@ -88,7 +88,7 @@
 
 | 경계 | PPT 통제 | IaC 반영 | IaC 밖(다른 계층) |
 |---|---|---|---|
-| RTB-1 사용자 ↔ API | Entra 인증 · 세션 소유 · 레이트 · 입력 가드 | Web App `httpsOnly` · TLS 1.2 · FTPS 끔 · 기본 게시 인증 끔 | Easy Auth/Entra 앱 등록, 레이트·입력 가드(앱) |
+| RTB-1 사용자 ↔ API | Entra 인증 · 세션 소유 · 레이트 · 입력 가드 | Web App `httpsOnly` · TLS 1.2 · FTPS 끔 · 기본 게시 인증 끔 · 접근 제한(X7): 운영 슬롯 공개·SCM 거부, staging 앱·SCM 기본 거부(스모크 동안만 러너 IP 임시 허용) · 헬스 경로 `/v1/healthz` | Easy Auth/Entra 앱 등록, 레이트·입력 가드(앱) |
 | RTB-2 루프 ↔ 결과 | 결과 = 데이터 · 트리밍 | — | 앱 코드(가드레일) |
 | RTB-3 앱 ↔ 모델 | APIM · 민감 라우팅 · 콘텐츠 필터 · MI | APIM(조건부) · OpenAI 로컬 인증 끔 · uami 역할 3번 · PE | APIM 정책, 민감 라우팅(RI-06 결정 후), 콘텐츠 필터(모델 배포 시) |
 | RTB-4 앱 ↔ 데이터 | rfc_reader SELECT 만 · SQL 가드 | PG Entra 만 · 비밀번호 인증 끔 · 공용 접근 끔 · Search/Blob 읽기 역할만 | `rfc_reader` 생성 마이그레이션, SQL 가드 · 5 s · LIMIT 200(앱) |
@@ -137,7 +137,9 @@ Windows 콘솔(cp949)에서 `--stdout` 을 쓰면 한글 설명 때문에 Azure 
 - 결과: `status Succeeded` · Create 53 · Delete 0 · Modify 0 · **Unsupported 6** → `whatif_gate.py` PASS(삭제 0건)
 - Unsupported 6건 = §4 역할 할당 6개. 이름이 배포 시점의 uami `principalId` 로 정해져 what-if 가 미리 계산하지 못한다(Azure what-if 의 알려진 한계). 실제 배포 후 `az role assignment list --assignee <uami>` 로 6개를 확인한다.
 - 속성 확인(what-if after 값): Redis·OpenAI·ACR·PostgreSQL·Key Vault·Search·Storage 7개 모두 공용 접근 Disabled, OpenAI·Search 로컬 인증 끔, Storage 공유 키 끔, ACR 관리자 끔, Key Vault RBAC. Web App·스테이징 슬롯 httpsOnly · TLS 1.2 · FTPS 끔 · route all · ACR 관리 ID pull. Container Apps 환경은 내부(internal) VNet. 태그 누락은 태그를 지원하지 않는 확장 자원(diagnosticSettings 3·budget 1)뿐.
-- what-if 로 드러난 열린 경로: ① Web App·슬롯에 공용 접근 제한이 없다(릴리스 스모크가 GitHub 호스티드 러너에서 `*-staging.azurewebsites.net` 을 부르므로 지금 구조에선 필요) ② App Insights·Log Analytics 공용 수집(AMPLS 결정 대기). 두 건 모두 결정 항목으로 `04_verify/gates_status.md` 잔여 위험에 올렸다.
+- what-if 로 드러난 열린 경로: ① Web App 운영·staging·SCM 이 모두 인터넷 공개 → **결정 X7 로 조치**(아래 재실행) ② App Insights·Log Analytics 공용 수집(AMPLS 결정 대기, `04_verify/gates_status.md` 잔여 위험).
+- 같은 점검에서 헬스 경로 불일치 발견: Bicep `healthCheckPath: '/health'` ↔ 서버 `/v1/healthz` → `/v1/healthz` 로 고치고 `tests/test_workflows.py` 가 서버 라우트·스모크와 같은지 판정한다.
+- X7 반영 후 재실행(2026-12-01): `Succeeded` · Create 53 · Delete 0 · Unsupported 6 → PASS. staging after 값 = 앱 Deny · SCM Deny · SCM 별도 규칙 · 헬스 `/v1/healthz`. 운영 슬롯 siteConfig 는 what-if 출력에서 가려져(`*******`) 미리보기로 못 봤다 → `test_app_service_access_restrictions_and_health_path` 로 정적 판정, 실제 배포 후 `az webapp config access-restriction show` 로 확인.
 - 원본 what-if JSON 은 구독 ID 가 들어 있어 저장소에 남기지 않았다.
 
 미실행: provision(사용자 승인 대상) · APIM 포함 what-if(게시자 이메일 결정 후).

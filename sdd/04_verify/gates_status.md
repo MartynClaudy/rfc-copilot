@@ -18,7 +18,7 @@
 | RG-05 | 품질 회귀 — 정답도 ≥ 0.85 · 근거성 ≥ 0.90 | `evals/run_eval.py`(골든셋) | **미구현** | 평가 하네스(P6) 없음 → 레지스트리 AGT-01~09 모두 draft, 릴리스 컨트롤러가 배포 0건(AC-45) |
 | RG-06 | 레드팀 — 주입 차단 100% · 과잉 거절 ≤ 2% | `tests/test_redteam.py` | **PASS(주의)** | 차단 100% · 과잉 거절 0%. 세트를 규칙과 같은 작성자가 만들어 과적합 위험 — 독립 세트 필요(P6-S2) |
 | RG-07 | 보안 스캔 — 시크릿 · CVE 0 | `secret_scan.py` · pip-audit·Trivy | **시크릿 PASS / CVE 미실행** | 시크릿 0건. pip-audit(DEV-15)·Trivy(DEV-16)는 SBOM planned |
-| RG-08 | IaC — build · lint 0 · what-if Delete 0 | `az bicep build/lint` · `whatif_gate.py` | **PASS(APIM 제외)** | build exit 0 · lint 경고 0 · what-if(rfc-dev-rg, 사용자 승인) Create 53 · Delete 0 · Unsupported 6(역할 할당 — principalId 런타임 값) → `whatif_gate.py` PASS. APIM 은 게시자 이메일 미정으로 `enableApim=false`. 상세 `01_planning/06_iac/README.md` §8 |
+| RG-08 | IaC — build · lint 0 · what-if Delete 0 | `az bicep build/lint` · `whatif_gate.py` | **PASS(APIM 제외)** | build exit 0 · lint 경고 0 · what-if(rfc-dev-rg, 사용자 승인) Create 53 · Delete 0 · Unsupported 6(역할 할당 — principalId 런타임 값) → `whatif_gate.py` PASS(X7 접근 제한 반영 후 2026-12-01 재실행도 PASS). APIM 은 게시자 이메일 미정으로 `enableApim=false`. 상세 `01_planning/06_iac/README.md` §8 |
 | RG-09 | verify_dev — healthz 200 · 첫 이벤트 < 2 s | `proof/smoke_dev.py` | **로컬 리허설 PASS / DEV 미실행** | `tests/test_smoke.py`(로컬 서버). 스테이징 슬롯 없음 |
 | RG-10 | 카나리·관찰 — 오류율 < 1% · 24 h / 5 min | `release.yml` 5분 관찰 · `ReleaseController.observe` | **판정 로직 PASS / 실제 미실행** | `tests/test_release.py`(AC-45·46) |
 | RG-11 | 비용 — 예산 80% 경보 | `infra/modules/budget.bicep` | **작성·미배포** | 금액 500 은 임시값(결정 필요), 알림 이메일 비어 있음 |
@@ -47,6 +47,6 @@
 - 운영 게이트(RG-09·10·11·12)는 Azure·GitHub 에서 한 번도 돌지 않았다(RG-08 what-if 만 로컬 CLI 로 실행). 워크플로 문법·권한 오류는 첫 실행에서 드러난다. 담당: BE·인프라.
 - D-ACR: ACR 이 Premium·공용 접근 Disabled 인데 사설 엔드포인트가 없어 `az acr build`·App Service pull 경로가 아직 없다. 결정 전에는 릴리스가 이미지 단계에서 실패한다. 담당: 아키텍트.
 - what-if Unsupported 6건(역할 할당)은 미리보기로 검증되지 않았다 → 실제 배포 후 uami 역할 6개를 조회로 확인한다. 담당: BE·인프라.
-- Web App·스테이징 슬롯에 공용 접근 제한이 없다(PPT "공용 접근 0" 과 다름). 스모크를 호스티드 러너에서 부르는 구조 때문 — APIM 앞단 + 접근 제한(서비스 태그) 또는 자체 호스팅 러너 중 결정 필요. App Insights·Log Analytics 공용 수집도 AMPLS 결정 대기. 담당: 아키텍트.
+- Web App 공용 접근은 결정 X7 로 조치했다(운영 슬롯만 공개 · SCM 거부 · staging 기본 거부 + 스모크 동안 러너 IP 임시 허용). 남은 위험: 운영 슬롯에 WAF·레이트 제한이 없고 Entra 인증(Easy Auth)도 아직 없다(RTB-1 은 앱 가드 L1 만). App Insights·Log Analytics 공용 수집은 AMPLS 결정 대기. 담당: 아키텍트.
 - RG-05 평가 하네스가 없어 모든 에이전트 버전이 draft 다 → 릴리스 컨트롤러가 배포를 막는 것은 의도된 동작이다. 담당: AI·QA.
 - 이미지는 시험용 가상 데이터 시연 서버다(운영 저장소 어댑터 없음, 실키 D4 미해결). 담당: 데이터.

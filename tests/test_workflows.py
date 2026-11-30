@@ -38,6 +38,33 @@ def test_release_order_whatif_build_staging_smoke_swap_observe():
     assert "environment: ${{ inputs.environment }}" in t          # prod 는 Environment 보호 규칙(RG-12)
 
 
+def test_staging_smoke_allowance_is_temporary_and_always_removed():
+    """결정 X7: staging 은 기본 거부 — 스모크 직전에 러너 IP /32 허용, 스모크 뒤 항상 제거, 그 다음에 스왑."""
+    t = _text("release.yml")
+    t = t[t.index("\njobs:"):]
+    order = ["access-restriction add", "proof/smoke_dev.py", "access-restriction remove", "slot swap"]
+    pos = [t.index(k) for k in order]
+    assert pos == sorted(pos), order
+    removal = t[t.index("staging 임시 허용 제거"):t.index("access-restriction remove")]
+    assert "if: always()" in removal                                      # 스모크가 실패해도 허용 규칙이 남지 않는다
+    assert '"${RUNNER_IP}/32"' in t and "--slot staging" in t[t.index("access-restriction add"):]
+
+
+def test_app_service_access_restrictions_and_health_path():
+    """운영 슬롯은 사용자 진입점(RTB-1)이라 공개·SCM 거부, staging 은 앱·SCM 모두 기본 거부. 헬스 경로는 서버와 같다."""
+    b = (ROOT / "infra" / "modules" / "app.bicep").read_text(encoding="utf-8")
+    prod = b[b.index("var prodSiteConfig"):b.index("var stagingSiteConfig")]
+    stg = b[b.index("var stagingSiteConfig"):b.index("resource web ")]
+    assert "ipSecurityRestrictionsDefaultAction: 'Allow'" in prod and "scmIpSecurityRestrictionsDefaultAction: 'Deny'" in prod
+    assert "ipSecurityRestrictionsDefaultAction: 'Deny'" in stg and "scmIpSecurityRestrictionsDefaultAction: 'Deny'" in stg
+    assert "scmIpSecurityRestrictionsUseMain: false" in prod and "scmIpSecurityRestrictionsUseMain: false" in stg
+    assert "siteConfig: prodSiteConfig" in b and "siteConfig: stagingSiteConfig" in b
+    path = re.search(r"healthCheckPath: '([^']+)'", b).group(1)
+    server = (ROOT / "services" / "api" / "server.py").read_text(encoding="utf-8")
+    assert f'path == "{path}"' in server, path                            # Bicep 헬스 경로 ↔ 서버 라우트
+    assert f"{path}" in (ROOT / "proof" / "smoke_dev.py").read_text(encoding="utf-8")
+
+
 def test_container_images_run_as_non_root_and_prod_uses_stripped_build():
     d = ROOT / "infra" / "docker"
     dev = (d / "chat-api.Dockerfile").read_text(encoding="utf-8")

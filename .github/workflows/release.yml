@@ -97,8 +97,29 @@ jobs:
             --container-image-name "${{ vars.ACR_NAME }}.azurecr.io/chat-api:${{ github.sha }}"
           az webapp restart --resource-group "${{ vars.AZ_RG }}" --name "${{ vars.WEBAPP_NAME }}" --slot staging
 
+      # 결정 X7: staging 슬롯은 기본 거부. 스모크 동안만 이 러너의 공인 IP 하나(/32)를 허용하고, 성공·실패와 상관없이 지운다.
+      - name: staging 임시 허용 — 러너 IP 추가
+        run: |
+          RUNNER_IP=$(curl -fsS --max-time 10 https://api.ipify.org)
+          echo "러너 IP: ${RUNNER_IP}"
+          az webapp config access-restriction add \
+            --resource-group "${{ vars.AZ_RG }}" --name "${{ vars.WEBAPP_NAME }}" --slot staging \
+            --rule-name "gha-smoke-${{ github.run_id }}" --action Allow --ip-address "${RUNNER_IP}/32" --priority 100
+
       - name: RG-09 스모크(healthz 200 · 첫 이벤트 2초 미만 · 종료 이벤트 1개)
         run: python proof/smoke_dev.py --url "https://${{ vars.WEBAPP_NAME }}-staging.azurewebsites.net"
+
+      - name: staging 임시 허용 제거(항상 실행)
+        if: always()
+        run: |
+          RULE="gha-smoke-${{ github.run_id }}"
+          FOUND=$(az webapp config access-restriction show \
+            --resource-group "${{ vars.AZ_RG }}" --name "${{ vars.WEBAPP_NAME }}" --slot staging \
+            --query "ipSecurityRestrictions[?name=='${RULE}'] | length(@)" -o tsv)
+          if [ "${FOUND:-0}" != "0" ]; then
+            az webapp config access-restriction remove \
+              --resource-group "${{ vars.AZ_RG }}" --name "${{ vars.WEBAPP_NAME }}" --slot staging --rule-name "${RULE}"
+          fi
 
       - name: 슬롯 스왑(A4 운영 배포)
         run: |
