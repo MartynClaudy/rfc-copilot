@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:66cf7435-01f9-55e5-9f78-ca2961ab3d01",
+  "serialNumber": "urn:uuid:fc44e512-d050-5793-aa67-a072f2f834c0",
   "version": 1,
   "metadata": {
     "tools": {
@@ -2742,7 +2742,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "28206ec042d63bdc2cb8840d153602055695e57d03573bc3accefbdc85f5a436"
+          "content": "944866bca1df5d54f65c2cf8ef92601daeb9cf8ac021691375c62afd3b23c4cf"
         }
       ],
       "properties": [
@@ -2950,7 +2950,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "90b0b907105f6acf499526690541339e96ee78b94370782224a707033202761d"
+          "content": "7a736b15757762a962e5f509ceca7aea28131cf8602b500b0d5a810a5d396f72"
         }
       ],
       "properties": [
@@ -3153,7 +3153,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "85ad4cfc6b9ac7013a7d47c7dc384b5d0ff61cb9b4ad2ec716a217724553382b"
+          "content": "9a4d70a5af4ac447967d6c31135bbb3fb299b56de4545a756e5a2821600a0a24"
         }
       ],
       "properties": [
@@ -3205,7 +3205,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "436a1c8a3d8c5f6bbaf55fc2d31dea1be678c1811cdfd826a1afd5d25b2bf358"
+          "content": "26e574509380fe52a8497cc0a174d6306a55b74c5fc84a4bcd843e9c399e8dc4"
         }
       ],
       "properties": [
@@ -3602,7 +3602,7 @@
       "provider": {
         "name": "Microsoft Azure"
       },
-      "name": "Container Registry(관리자 끔·AcrPull)",
+      "name": "Container Registry(관리자 끔·공용 접근 Disabled·PE·AcrPull/AcrPush — 결정 X8)",
       "licenses": [
         {
           "license": {
@@ -4043,7 +4043,7 @@
       "provider": {
         "name": "Microsoft Azure"
       },
-      "name": "VNet 10.40.0.0/16 · Private Endpoint 5 · 사설 DNS 6",
+      "name": "VNet 10.40.0.0/16 · Private Endpoint 6(PPT 5 + ACR) · 사설 DNS 7 · 서브넷 5",
       "licenses": [
         {
           "license": {
@@ -4195,6 +4195,46 @@
         {
           "name": "rfc:rc",
           "value": "RI-16"
+        }
+      ]
+    },
+    {
+      "bom-ref": "PLT-20",
+      "provider": {
+        "name": "Microsoft Azure · GitHub"
+      },
+      "name": "GitHub Actions 자체 호스팅 러너 VM(snet-runner · NAT Gateway, Ubuntu 24.04) + actions/runner",
+      "licenses": [
+        {
+          "license": {
+            "name": "Microsoft Azure 서비스 약관 · actions/runner MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "PLT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "infra-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P7-S2"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "decision_log X8 · 06_iac"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RX-03"
         }
       ]
     },

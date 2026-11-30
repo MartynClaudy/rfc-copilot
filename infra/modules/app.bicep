@@ -3,10 +3,9 @@
 // 왜: chat-api 컨테이너를 VNet 통합(snet-app, route all)으로 돌려 모든 아웃바운드가 PE 를 타게 하고,
 //     staging 슬롯으로 카나리·스왑(10% 반영, 10분 내 롤백)을 한다. 잡(retrieval · alert · ingest)은
 //     내부 전용 Container Apps 환경에서 돈다 — 앱·잡 정의는 이 IaC 범위 밖(환경까지만).
-// ACR: 관리자 계정 끔, uami 에 AcrPull. 공용 접근은 파라미터(기본 Disabled, Premium).
-//   결정 대기(D-ACR): PPT 의 PE 5개에는 ACR 이 없다. 공용 접근을 끄면 이미지 풀(App Service · ACA)과
-//   GitHub 호스티드 러너의 푸시(RTB-6)가 막히므로 ① ACR PE + privatelink.azurecr.io 영역 추가, 또는
-//   ② 자체 호스팅 러너/ACR Tasks 중 하나를 결정해야 한다. 결정 전 임시로 Enabled 가 필요하면 파라미터로만 바꾼다.
+// ACR(결정 X8): 관리자 계정 끔, 공용 접근 Disabled 고정(파라미터로 열 수 없음), Private Endpoint(snet-pe) +
+//   privatelink.azurecr.io 로만 닿는다. 풀 = App Service VNet 이미지 풀(uami AcrPull),
+//   푸시 = VNet 안 자체 호스팅 러너(runner.bicep)에서 OIDC 로그인한 배포 주체(AcrPush, deployPrincipalId 가 있을 때만).
 // chat-api 사용자 진입(RTB-1)은 HTTPS + Entra 인증 — 웹앱 공용 인바운드는 진입점이므로 유지한다(Easy Auth 설정은 앱 등록 후).
 
 @description('배치 위치')
@@ -18,12 +17,14 @@ param tags object
 @description('ACR 이름(전역 고유, 영숫자)')
 param acrName string
 
-@description('ACR 공용 네트워크 접근(결정 D-ACR 전 기본 Disabled)')
-@allowed([
-  'Disabled'
-  'Enabled'
-])
-param acrPublicNetworkAccess string
+@description('snet-pe 서브넷 ID(ACR Private Endpoint)')
+param peSubnetId string
+
+@description('privatelink.azurecr.io 사설 DNS 영역 ID')
+param acrDnsZoneId string
+
+@description('GitHub OIDC 배포 주체의 principalId(비밀 아님). 비우면 AcrPush 를 만들지 않는다 — 배포 전 승인 절차로 채운다')
+param deployPrincipalId string
 
 @description('App Service Plan 이름')
 param planName string
@@ -76,8 +77,9 @@ param enableAppDiagnostics bool
 @description('앱 설정으로 넘길 비밀 아닌 엔드포인트 값(이름 → 값)')
 param endpointSettings object
 
-// 내장 역할: AcrPull
+// 내장 역할: AcrPull(앱 이미지 풀) · AcrPush(러너 이미지 푸시)
 var acrPullRoleId = '7f951dda-4ed3-4680-a7ca-43fe172d538d'
+var acrPushRoleId = '8311e382-0749-4cb8-b61a-304f252e45ec'
 
 resource appi 'Microsoft.Insights/components@2020-02-02' existing = {
   name: appInsightsName
@@ -95,7 +97,7 @@ resource acr 'Microsoft.ContainerRegistry/registries@2023-07-01' = {
     // 관리자 계정 끔(익명 풀은 기본값 꺼짐 — 이 API 버전에는 속성 없음)
     adminUserEnabled: false
     dataEndpointEnabled: false
-    publicNetworkAccess: acrPublicNetworkAccess
+    publicNetworkAccess: 'Disabled'
     networkRuleBypassOptions: 'AzureServices'
     zoneRedundancy: 'Disabled'
   }
@@ -108,6 +110,31 @@ resource acrPull 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', acrPullRoleId)
     principalId: uamiPrincipalId
     principalType: 'ServicePrincipal'
+  }
+}
+
+// 배포 주체(GitHub OIDC)에 AcrPush — 이 레지스트리 범위만
+resource acrPush 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(deployPrincipalId)) {
+  name: guid(acr.id, deployPrincipalId, acrPushRoleId)
+  scope: acr
+  properties: {
+    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', acrPushRoleId)
+    principalId: deployPrincipalId
+    principalType: 'ServicePrincipal'
+  }
+}
+
+// ACR Private Endpoint(결정 X8) — 레지스트리·데이터 엔드포인트 A 레코드가 privatelink.azurecr.io 에 자동 등록된다
+module acrPe 'private-endpoint.bicep' = {
+  name: 'pe-acr'
+  params: {
+    location: location
+    tags: tags
+    name: '${acrName}-pe'
+    subnetId: peSubnetId
+    targetResourceId: acr.id
+    groupId: 'registry'
+    privateDnsZoneId: acrDnsZoneId
   }
 }
 

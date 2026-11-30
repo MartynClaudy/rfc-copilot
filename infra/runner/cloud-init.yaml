@@ -1,0 +1,38 @@
+#cloud-config
+# 러너 VM 첫 부팅 설정(결정 X8). runner.bicep 이 customData 로 넣는다.
+# 하는 일: Docker · Azure CLI(Microsoft 서명 저장소) 설치, runner 계정 생성(docker 그룹), 디스크 정리 타이머.
+# 하지 않는 일: GitHub 러너 바이너리 설치·등록 — 등록 토큰이 필요하므로 배포 후 런북 절차(register-runner.sh)로만 한다.
+package_update: true
+package_upgrade: true
+packages:
+  - ca-certificates
+  - curl
+  - git
+  - gnupg
+  - jq
+  - docker.io
+users:
+  - default
+  - name: runner
+    shell: /bin/bash
+    groups: [docker]
+    lock_passwd: true
+write_files:
+  - path: /etc/docker/daemon.json
+    content: |
+      {"log-driver": "json-file", "log-opts": {"max-size": "10m", "max-file": "3"}}
+  - path: /etc/cron.daily/rfc-docker-prune
+    permissions: "0755"
+    content: |
+      #!/bin/sh
+      # 빌드 캐시·이미지가 디스크를 채우지 않도록 하루 지난 것만 지운다
+      docker system prune -af --filter "until=24h" >/dev/null 2>&1 || true
+runcmd:
+  - install -m 0755 -d /etc/apt/keyrings
+  - curl -fsSL https://packages.microsoft.com/keys/microsoft.asc | gpg --dearmor -o /etc/apt/keyrings/microsoft.gpg
+  - chmod go+r /etc/apt/keyrings/microsoft.gpg
+  - echo "deb [arch=amd64 signed-by=/etc/apt/keyrings/microsoft.gpg] https://packages.microsoft.com/repos/azure-cli/ noble main" > /etc/apt/sources.list.d/azure-cli.list
+  - apt-get update
+  - apt-get install -y azure-cli
+  - systemctl enable --now docker
+  - systemctl restart docker

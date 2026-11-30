@@ -1,6 +1,7 @@
 // main.bicep — RealField Copilot(RFC) Azure 배치 (PPT 8장 운영 · 14장 배치 · 21장 신뢰 경계 정본)
 // 범위: 리소스 그룹. 명세: sdd/01_planning/06_iac/README.md (RFC-IAC-01)
 // 원칙: VNet 서브넷 4개 · Private Endpoint 5개 · 공용 접근 0개 · 앱은 관리 ID(uami)로 키 없이 접근.
+// 결정 X8(D-ACR): PPT 에 더해 ACR PE 1개(→ PE 6 · 사설 DNS 7)와 러너 서브넷(snet-runner) · 자체 호스팅 러너 VM · NAT Gateway 를 둔다.
 //
 // 의도적으로 만들지 않은 것(결정 대기 — README 의 "만들지 않은 것" 표와 같음):
 // - RI-06 자체 호스팅 VM(민감 요청 전용 모델): 결정 D5(모델·호스팅) 대기. 결정 후 snet 추가 없이 별도 모듈로 넣는다.
@@ -8,7 +9,6 @@
 // - RI-05 Azure OpenAI 보조 리전: APIM 백엔드 풀 설계와 함께 결정 대기.
 // - RI-03 APIM 내부(VNet) 모드: SKU · 비용 결정 대기 → 외부 모드로 조건부 생성(enableApim).
 // - RI-16 경보 규칙(가용성 · 오류율): 임계값이 SLO 확정(08_nonfunctional) 대기 → 예산만 만든다.
-// - ACR Private Endpoint: PPT PE 5개 범위 밖 → 결정 D-ACR 대기(app 모듈 주석 참조).
 //
 // 실행: 로컬 검증은 `az bicep build` · `az bicep lint` 만. what-if · provision 은 사용자 승인 후.
 
@@ -59,12 +59,18 @@ param chatApiPort int = 8000
 @description('App Service 진단 설정 생성 여부')
 param enableAppDiagnostics bool = true
 
-@description('ACR 공용 네트워크 접근(결정 D-ACR 전 기본 Disabled)')
-@allowed([
-  'Disabled'
-  'Enabled'
-])
-param acrPublicNetworkAccess string = 'Disabled'
+// ── 이미지 빌드 러너(결정 X8) ─────────────────────────────────────────
+@description('VNet 자체 호스팅 러너 VM · NAT Gateway 생성 여부')
+param enableRunner bool = true
+
+@description('러너 VM 크기')
+param runnerVmSize string = 'Standard_B2s'
+
+@description('러너 VM 관리자 SSH 공개 키(공개 키만 — 개인 키는 보관하지 않고 관리는 Run Command 로 한다)')
+param runnerSshPublicKey string = ''
+
+@description('GitHub OIDC 배포 주체 principalId(비밀 아님). 비우면 AcrPush 역할을 만들지 않는다')
+param deployPrincipalId string = ''
 
 // ── 데이터 ─────────────────────────────────────────────────────────
 @description('PostgreSQL SKU 이름')
@@ -173,6 +179,8 @@ var names = {
   apim: '${base}-apim-${suffix}'
   storage: take(toLower('${prefix}${env}st${suffix}'), 24)
   acr: take(toLower('${prefix}${env}acr${suffix}'), 50)
+  nat: '${base}-nat'
+  runner: '${base}-runner-vm'
 }
 
 var tags = {
@@ -190,6 +198,8 @@ module network 'modules/network.bicep' = {
     tags: tags
     vnetName: names.vnet
     nsgPrefix: names.nsg
+    enableRunnerEgress: enableRunner
+    natName: names.nat
   }
 }
 
@@ -284,7 +294,9 @@ module app 'modules/app.bicep' = {
     location: location
     tags: tags
     acrName: names.acr
-    acrPublicNetworkAccess: acrPublicNetworkAccess
+    peSubnetId: network.outputs.peSubnetId
+    acrDnsZoneId: network.outputs.dnsZoneIds.acr
+    deployPrincipalId: deployPrincipalId
     planName: names.plan
     planSku: appServicePlanSku
     webAppName: names.web
@@ -313,6 +325,19 @@ module app 'modules/app.bicep' = {
   }
 }
 
+// 결정 X8: 이미지 빌드·푸시는 VNet 안 러너에서만(ACR 공용 접근 Disabled 유지)
+module runner 'modules/runner.bicep' = if (enableRunner) {
+  name: 'runner'
+  params: {
+    location: location
+    tags: tags
+    name: names.runner
+    subnetId: network.outputs.runnerSubnetId
+    vmSize: runnerVmSize
+    sshPublicKey: runnerSshPublicKey
+  }
+}
+
 module budget 'modules/budget.bicep' = {
   name: 'budget'
   params: {
@@ -335,3 +360,4 @@ output openAiEndpoint string = ai.outputs.openAiEndpoint
 output searchEndpoint string = ai.outputs.searchEndpoint
 output aiGatewayUrl string = enableApim ? gateway!.outputs.gatewayUrl : ''
 output budgetId string = budget.outputs.id
+output runnerVmName string = enableRunner ? runner!.outputs.vmName : ''

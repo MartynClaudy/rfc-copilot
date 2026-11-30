@@ -13,8 +13,12 @@ param owner = 'infra-dev'
 param appServicePlanSku = 'P1v3'
 param chatApiImage = 'chat-api:bootstrap'
 
-// 결정 D-ACR 전에는 공용 접근 끔(이미지 풀·푸시 경로는 결정 후 확정)
-param acrPublicNetworkAccess = 'Disabled'
+// 결정 X8: ACR 은 공용 접근 Disabled 고정 + PE. 이미지 푸시는 VNet 자체 호스팅 러너에서만.
+// 러너 SSH 공개 키·배포 주체 principalId 는 배포 전에 승인 절차로 채운다(개인 키·비밀은 여기 쓰지 않는다).
+param enableRunner = true
+param runnerVmSize = 'Standard_B2s'
+param runnerSshPublicKey = ''
+param deployPrincipalId = ''
 
 // PostgreSQL Entra 관리자 — 비워 두면 만들지 않는다(배포 후 승인 절차로 Entra 그룹 지정)
 param pgEntraAdminObjectId = ''

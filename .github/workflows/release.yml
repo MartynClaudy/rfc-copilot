@@ -2,6 +2,7 @@
 #
 # ⚠ 실행 전제(아직 없음 — sdd/04_verify/gates_status.md 참고):
 #   - Azure 자원(infra/main.bicep 배포), GitHub Environment(dev·stg·prod)와 보호 규칙(prod 는 사람 승인 = RG-12·A4)
+#   - VNet 자체 호스팅 러너(레이블 rfc-vnet, infra/modules/runner.bicep) 등록 — 결정 X8. 등록 절차는 런북 "러너 등록"
 #   - GitHub Variables: AZURE_CLIENT_ID · AZURE_TENANT_ID · AZURE_SUBSCRIPTION_ID(OIDC 연합 — 비밀이 아님) · AZ_RG · ACR_NAME · WEBAPP_NAME · APPINSIGHTS_APP_ID
 #   - 클라이언트 시크릿은 만들지 않는다(OIDC). 시크릿이 필요하면 GitHub Secrets 로만 ${{ secrets.NAME }} 참조.
 #   - 운영 데이터 저장소 어댑터(PostgreSQL)가 아직 없어, 지금 이미지는 시험용 가상 데이터 시연 서버다.
@@ -31,7 +32,9 @@ jobs:
 
   build:
     needs: gates
-    runs-on: ubuntu-latest
+    # 결정 X8: ACR 은 공용 접근 Disabled + PE 라 이미지 푸시는 VNet 안 러너에서만 된다.
+    # 이 잡만 자체 호스팅 러너를 쓴다(PR 게이트는 호스티드 러너 — 포크 PR 코드가 VNet 에 닿지 않게).
+    runs-on: [self-hosted, linux, rfc-vnet]
     environment: ${{ inputs.environment }}
     env:
       PYTHONUTF8: "1"
@@ -64,11 +67,21 @@ jobs:
           python sdd/99_toolchain/01_automation/comment_tool.py strip services build/prod/services
           python sdd/99_toolchain/01_automation/comment_tool.py verify-stripped build/prod/services
 
-      - name: 이미지 빌드(ACR, 관리자 계정 끔 — OIDC 토큰으로 빌드)
+      - name: 이미지 빌드·푸시(ACR Private Endpoint — 관리자 계정 끔, OIDC 주체의 AcrPush)
         run: |
           DOCKERFILE=infra/docker/chat-api.Dockerfile
           if [ "${{ inputs.environment }}" = "prod" ]; then DOCKERFILE=infra/docker/chat-api.prod.Dockerfile; fi
-          az acr build --registry "${{ vars.ACR_NAME }}" --image "chat-api:${{ github.sha }}" --file "$DOCKERFILE" .
+          IMAGE="${{ vars.ACR_NAME }}.azurecr.io/chat-api:${{ github.sha }}"
+          az acr login --name "${{ vars.ACR_NAME }}"
+          docker build --pull --file "$DOCKERFILE" --tag "$IMAGE" .
+          docker push "$IMAGE"
+
+      - name: 러너 정리(항상 실행 — 이미지·자격 증명을 러너에 남기지 않는다)
+        if: always()
+        run: |
+          docker image rm "${{ vars.ACR_NAME }}.azurecr.io/chat-api:${{ github.sha }}" 2>/dev/null || true
+          docker logout "${{ vars.ACR_NAME }}.azurecr.io" 2>/dev/null || true
+          az logout 2>/dev/null || true
 
   deploy:
     needs: build

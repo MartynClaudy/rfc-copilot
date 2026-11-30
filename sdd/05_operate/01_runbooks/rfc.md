@@ -19,12 +19,22 @@
 1. **main 병합**: PR 게이트(`.github/workflows/pr-gates.yml`) 전부 통과(RG-01·04·06·07·08 build·lint·14, 주석·증거·PROD 빌드).
 2. **릴리스 실행**: `release` 워크플로를 환경(dev → stg → prod)을 골라 수동 실행. OIDC 로그인(키 없음).
 3. **RG-08 what-if**: `whatif_gate.py` 가 삭제(Delete) 변경 0건을 확인. 삭제가 있으면 멈추고 A6(IaC 삭제 변경) 사람 승인 기록과 `--allow-delete` 로만 진행.
-4. **이미지**: `az acr build`(관리자 계정 끔). PROD 는 주석·docstring 을 제거한 `build/prod` 이미지(`infra/docker/chat-api.prod.Dockerfile`).
+4. **이미지**: VNet 자체 호스팅 러너(레이블 `rfc-vnet`, 결정 X8)에서 `az acr login` → `docker build` → `docker push`(ACR 은 공용 접근 Disabled · PE 로만, 관리자 계정 끔). 끝나면 이미지·로그인 정보를 지운다. PROD 는 주석·docstring 을 제거한 `build/prod` 이미지(`infra/docker/chat-api.prod.Dockerfile`).
 5. **스테이징 슬롯 배포 → RG-09 스모크**: staging 은 기본 거부라(결정 X7) 러너 IP /32 를 임시 허용 → `proof/smoke_dev.py --url https://${WEBAPP_NAME}-staging.azurewebsites.net`(healthz 200 · 첫 이벤트 2초 미만 · 종료 이벤트 1개) → 허용 규칙 제거(실패해도 항상). 남은 규칙이 보이면 `az webapp config access-restriction show --slot staging` 으로 확인 후 `gha-smoke-*` 를 지운다.
 6. **PROD 승인(RG-12·A4)**: GitHub Environment `prod` 보호 규칙의 승인자 승인 후에만 스왑.
 7. **슬롯 스왑 → 5분 관찰(RG-10)**: 실패 요청 비율 1% 초과면 자동 재스왑.
 8. **에이전트 카나리**: 새 프롬프트·모델 등급은 `ReleaseController` 판정 — approved 만 10% 카나리, 24 h 기준 충족 시 승격.
 9. **PROD 검증은 DEV 와 같은 범위**로 다시 실행한다(회귀 범위 축소 금지 — `02_policies/regression-verification-policy.md`).
+
+### 러너 등록(배포 후 1회, 사람 승인)
+결정 X8 의 러너 VM(`rfc-dev-runner-vm` 꼴, main.bicep 출력 `runnerVmName`)은 배포만으로는 러너가 아니다. 등록 토큰은 IaC·저장소에 두지 않는다.
+1. 변수 준비: `RG`·`RUNNER_VM`(배포 출력), `REPO`(owner/repo), GitHub 릴리스 페이지에서 확인한 `actions/runner` 버전 `RUNNER_VERSION` 과 `linux-x64` tar.gz SHA-256 `RUNNER_SHA256`.
+2. 등록 토큰(1시간 유효)을 변수로만 받는다 — 화면에 찍지 않는다: `TOKEN=$(gh api -X POST repos/$REPO/actions/runners/registration-token --jq .token)`
+3. `az vm run-command create -g "$RG" --vm-name "$RUNNER_VM" --name register-runner --script @infra/runner/register-runner.sh --parameters RUNNER_VERSION=$RUNNER_VERSION RUNNER_SHA256=$RUNNER_SHA256 RUNNER_URL=https://github.com/$REPO --protected-parameters RUNNER_TOKEN=$TOKEN` 후 `unset TOKEN`.
+4. GitHub 저장소 Settings → Actions → Runners 에서 레이블 `rfc-vnet` 러너가 Idle 인지 확인하고, 이 문서 Delivery State 에 등록 일시를 적는다.
+- 아직 한 번도 실행하지 않은 절차다. Run Command 가 이름 붙은 파라미터를 스크립트 환경 변수로 넘기는지 첫 실행에서 확인한다(안 넘기면 스크립트가 "입력 누락"으로 멈춘다 — 토큰은 노출되지 않음).
+- 러너 패치: OS 는 플랫폼 자동 패치. 러너 바이너리는 자동 업데이트(GitHub 는 오래된 러너를 거부한다). 디스크 정리는 cron 일일 `docker system prune`(24 h 지난 것만).
+- 러너를 내릴 때: GitHub 에서 러너 제거 → `enableRunner=false` 로 what-if(삭제 대상 확인, A6 승인) → 배포.
 
 ## Rollback
 - **Trigger**

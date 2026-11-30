@@ -45,7 +45,7 @@
 
 ## Residual Risk
 - 운영 게이트(RG-09·10·11·12)는 Azure·GitHub 에서 한 번도 돌지 않았다(RG-08 what-if 만 로컬 CLI 로 실행). 워크플로 문법·권한 오류는 첫 실행에서 드러난다. 담당: BE·인프라.
-- D-ACR: ACR 이 Premium·공용 접근 Disabled 인데 사설 엔드포인트가 없어 `az acr build`·App Service pull 경로가 아직 없다. 결정 전에는 릴리스가 이미지 단계에서 실패한다. 담당: 아키텍트.
+- D-ACR 은 결정 X8 로 경로를 만들었다(ACR PE 로 풀, VNet 자체 호스팅 러너에서 푸시). 남은 위험: 러너가 아직 등록되지 않았고(런북 "러너 등록" 미실행), `deployPrincipalId`(OIDC 배포 주체)가 비어 AcrPush 가 없어 지금 릴리스는 빌드 잡에서 멈춘다. 러너 VM 은 상시 켜진 VM 이라 비용·패치 대상이 하나 늘었다. 담당: BE·인프라.
 - what-if Unsupported 6건(역할 할당)은 미리보기로 검증되지 않았다 → 실제 배포 후 uami 역할 6개를 조회로 확인한다. 담당: BE·인프라.
 - Web App 공용 접근은 결정 X7 로 조치했다(운영 슬롯만 공개 · SCM 거부 · staging 기본 거부 + 스모크 동안 러너 IP 임시 허용). 남은 위험: 운영 슬롯에 WAF·레이트 제한이 없고 Entra 인증(Easy Auth)도 아직 없다(RTB-1 은 앱 가드 L1 만). App Insights·Log Analytics 공용 수집은 AMPLS 결정 대기. 담당: 아키텍트.
 - RG-05 평가 하네스가 없어 모든 에이전트 버전이 draft 다 → 릴리스 컨트롤러가 배포를 막는 것은 의도된 동작이다. 담당: AI·QA.

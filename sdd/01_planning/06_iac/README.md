@@ -4,7 +4,7 @@
 |---|---|---|---|---|
 | RFC-IAC-01 | P7-S1 · IaC 명세(슬라이스 S6) | 2026-11-30 | PPT 8·14·21장 · ADR-101~105 | 초안 |
 
-> 실제 코드는 `infra/`(Bicep, 리소스 그룹 범위)입니다. 원칙: VNet 서브넷 4개 · Private Endpoint 5개 · 공용 접근 0개 · 앱은 관리 ID(uami)로 키 없이 접근(PPT 8·14장).
+> 실제 코드는 `infra/`(Bicep, 리소스 그룹 범위)입니다. 원칙: VNet 서브넷 4개 · Private Endpoint 5개 · 공용 접근 0개 · 앱은 관리 ID(uami)로 키 없이 접근(PPT 8·14장). 결정 X8(D-ACR)로 PPT 에 더해 ACR PE 1개(→ PE 6 · 사설 DNS 7) · 러너 서브넷 · 자체 호스팅 러너 VM · NAT Gateway 를 둔다.
 > build · lint 와 what-if(사용자 승인, 2026-11-30)까지 끝났습니다. 실제 provision 은 아직 실행하지 않았습니다(사용자 승인 대상). 결과는 §8.
 
 ## 1. 파일 구성
@@ -13,13 +13,15 @@
 |---|---|
 | `infra/main.bicep` | 리소스 그룹 범위 진입점. 파라미터 · 이름 규칙 · 태그 · 모듈 연결 · 출력(이름·엔드포인트만) |
 | `infra/main.dev.bicepparam` | dev 환경 파라미터. 실제 비밀·이메일 없음(이메일은 비워 둠) |
-| `infra/modules/network.bicep` | VNet · 서브넷 4 · NSG 4 · 사설 DNS 영역 6 + VNet 링크 |
-| `infra/modules/private-endpoint.bicep` | PE 1개 + privateDnsZoneGroups (5개 PE 공용) |
+| `infra/modules/network.bicep` | VNet · 서브넷 5(PPT 4 + snet-runner) · NSG 5 · 사설 DNS 영역 7 + VNet 링크 · 러너 전용 NAT Gateway + 고정 공인 IP |
+| `infra/modules/private-endpoint.bicep` | PE 1개 + privateDnsZoneGroups (6개 PE 공용) |
 | `infra/modules/identity.bicep` | 사용자 할당 관리 ID uami |
 | `infra/modules/security.bicep` | Key Vault + PE + 역할 + 감사 진단 |
 | `infra/modules/data.bicep` | PostgreSQL 16 · Redis · Storage(raw · evidence) + PE + 역할 |
 | `infra/modules/ai.bicep` | Azure OpenAI 계정 · AI Search + PE + 역할 |
-| `infra/modules/app.bicep` | ACR · App Service Plan · Web App(chat-api) + staging 슬롯 · Container Apps 환경 |
+| `infra/modules/app.bicep` | ACR(+ PE · 조건부 AcrPush) · App Service Plan · Web App(chat-api) + staging 슬롯 · Container Apps 환경 |
+| `infra/modules/runner.bicep` | GitHub Actions 자체 호스팅 러너 VM(Ubuntu 24.04, 공인 IP 없음, Trusted Launch, 비밀번호 끔) — 결정 X8 |
+| `infra/runner/cloud-init.yaml` · `register-runner.sh` | 첫 부팅(Docker · Azure CLI · runner 계정) · 러너 등록(해시 확인, 토큰은 Run Command 보호 파라미터) |
 | `infra/modules/gateway.bicep` | APIM AI 게이트웨이(조건부 `enableApim`) |
 | `infra/modules/monitoring.bicep` | Log Analytics · App Insights(워크스페이스 기반) + 역할 |
 | `infra/modules/budget.bicep` | 리소스 그룹 예산(월, 50·80·100% 알림) |
@@ -31,7 +33,7 @@
 | RI-ID | 리소스 | 모듈 | 공용 접근 | 인증 |
 |---|---|---|---|---|
 | RI-01 | App Service(Linux P1v3) · Web App chat-api + staging 슬롯 | app | 인바운드 진입점(RTB-1, HTTPS 전용) · 아웃바운드는 VNet 통합 route all | Entra(Easy Auth 는 앱 등록 후) · FTP/SCM 기본 인증 끔 · uami |
-| RI-02 | ACR(Premium) | app | `Disabled`(파라미터, 결정 D-ACR 대기) | 관리자 계정 끔 · AcrPull(uami) |
+| RI-02 | ACR(Premium) | app | `Disabled` 고정 + PE(결정 X8) | 관리자 계정 끔 · AcrPull(uami) · AcrPush(배포 주체, `deployPrincipalId` 있을 때만) |
 | RI-03 | APIM AI 게이트웨이(Developer, 조건부) | gateway | 외부 모드(생성 시 차단 불가) — 내부 모드 결정 대기 | uami(→ OpenAI) |
 | RI-04 | Azure OpenAI 계정(kind OpenAI, S0) | ai | `Disabled` + PE | 로컬 인증 끔 · Entra 만 |
 | RI-07 | AI Search(basic) | ai | `disabled` + PE | 로컬 인증 끔 · Entra 만 |
@@ -40,12 +42,13 @@
 | RI-10 | Storage(StorageV2, Blob: raw · evidence) | data | `Disabled` + PE(blob) | 공유 키 끔 · 익명 공개 끔 · TLS 1.2 · OAuth 기본 |
 | RI-11 | Key Vault(standard) | security | `Disabled` + PE | RBAC 권한 모델 · 퍼지 보호 |
 | RI-12 | App Insights + Log Analytics | monitoring | 공용 수집 유지(AMPLS 결정 대기) | App Insights 로컬 인증 끔(Entra 수집) |
-| RI-13 | VNet 10.40.0.0/16 · NSG 4 · 사설 DNS 6 | network | — | — |
+| RI-13 | VNet 10.40.0.0/16 · NSG 5 · 사설 DNS 7 · 러너 NAT Gateway | network | NAT 고정 IP 는 러너 아웃바운드 전용 | — |
+| (X8) | 자체 호스팅 러너 VM(Standard_B2s) | runner | 공인 IP 없음 · 인바운드 인터넷 거부 · 아웃바운드 NAT | SSH 공개 키만(개인 키 미보관) · 관리 = Run Command · Azure 권한 없음(워크플로 OIDC 주체만) |
 | RI-14 | Container Apps 관리 환경(워크로드 프로필, internal) | app | 내부 전용(`internal: true`) | 로그는 azure-monitor + 진단 설정(공유 키 없음) |
 | RI-15 | 사용자 할당 관리 ID uami | identity | — | 역할 할당 6개(§4) |
 | RI-16 | 예산(Microsoft.Consumption/budgets) | budget | — | 알림: 이메일 파라미터 + RG Owner 역할 |
 
-빌드 기준 리소스 수: `main.json` 최상위 `resources` 9개(모듈 배포). 모듈 안까지 펼치면 리소스 61개(반복 펼침, 조건부 3개 포함: APIM · PG Entra 관리자 · App Service 진단) + 중첩 배포 5개(PE 모듈).
+빌드 기준 리소스 수: `main.json` 최상위 `resources` 10개(모듈 배포, X8 로 runner 모듈 추가). 리소스별 생성 수는 what-if 정본(§8: Create 62 · APIM 제외)을 따른다.
 
 ## 3. 서브넷 · Private Endpoint · 사설 DNS
 
@@ -54,7 +57,8 @@
 | snet-app | 10.40.1.0/24 | Microsoft.Web/serverFarms | RI-01 VNet 통합(`vnetRouteAllEnabled`, 이미지 풀도 VNet 경유) |
 | snet-aca | 10.40.4.0/23 | Microsoft.App/environments | RI-14 워크로드 프로필 환경(internal) |
 | snet-pg | 10.40.6.0/24 | Microsoft.DBforPostgreSQL/flexibleServers | RI-08 VNet 주입 |
-| snet-pe | 10.40.8.0/24 | 없음 | PE 5개 전용(네트워크 정책 켬) |
+| snet-pe | 10.40.8.0/24 | 없음 | PE 6개 전용(네트워크 정책 켬) |
+| snet-runner | 10.40.10.0/27 | 없음 | 자체 호스팅 러너 VM(결정 X8) · NAT Gateway 연결 |
 
 | PE | 대상 | groupId | 사설 DNS 영역 |
 |---|---|---|---|
@@ -63,6 +67,7 @@
 | `<srch>-pe` | RI-07 AI Search | searchService | privatelink.search.windows.net |
 | `<redis>-pe` | RI-09 Redis | redisCache | privatelink.redis.cache.windows.net |
 | `<st>-blob-pe` | RI-10 Storage Blob | blob | privatelink.blob.core.windows.net(`environment().suffixes.storage`) |
+| `<acr>-pe` | RI-02 ACR(결정 X8) | registry | privatelink.azurecr.io(레지스트리 · 지역 데이터 엔드포인트 레코드) |
 | (PE 아님) | RI-08 PostgreSQL | 서브넷 위임 | privatelink.postgres.database.azure.com |
 
 6개 영역 모두 VNet 링크(자동 등록 끔). 각 PE 는 `privateDnsZoneGroups` 로 A 레코드를 자동 등록합니다.
@@ -92,8 +97,8 @@
 | RTB-2 루프 ↔ 결과 | 결과 = 데이터 · 트리밍 | — | 앱 코드(가드레일) |
 | RTB-3 앱 ↔ 모델 | APIM · 민감 라우팅 · 콘텐츠 필터 · MI | APIM(조건부) · OpenAI 로컬 인증 끔 · uami 역할 3번 · PE | APIM 정책, 민감 라우팅(RI-06 결정 후), 콘텐츠 필터(모델 배포 시) |
 | RTB-4 앱 ↔ 데이터 | rfc_reader SELECT 만 · SQL 가드 | PG Entra 만 · 비밀번호 인증 끔 · 공용 접근 끔 · Search/Blob 읽기 역할만 | `rfc_reader` 생성 마이그레이션, SQL 가드 · 5 s · LIMIT 200(앱) |
-| RTB-5 VNet ↔ 인터넷 | PE 5개 · 공용 접근 0 · 아웃바운드 통제 | PE 5 · DNS 6 · 7개 리소스 publicNetworkAccess Disabled · route all · NSG 4 | 아웃바운드 통제(NAT/Firewall) 결정 대기 |
-| RTB-6 개발 ↔ 운영 | OIDC 연합 · 환경 보호 · 게이트 · 시크릿 스캔 | 키 없는 배포 전제(게시 자격 증명 끔 · ACR 관리자 끔) | OIDC 연합 자격 증명 · GitHub 환경 보호(CI 설정) |
+| RTB-5 VNet ↔ 인터넷 | PE 5개 · 공용 접근 0 · 아웃바운드 통제 | PE 6(PPT 5 + ACR, X8) · DNS 7 · 8개 리소스 publicNetworkAccess Disabled(ACR 포함) · route all · NSG 5 · 러너 서브넷만 NAT | 앱·잡 서브넷 아웃바운드 통제(NAT/Firewall) 결정 대기 |
+| RTB-6 개발 ↔ 운영 | OIDC 연합 · 환경 보호 · 게이트 · 시크릿 스캔 | 키 없는 배포 전제(게시 자격 증명 끔 · ACR 관리자 끔) · 이미지 푸시는 VNet 러너에서 OIDC 주체 AcrPush 로만(X8) · 러너 VM 에 Azure 권한 없음 | OIDC 연합 자격 증명 · GitHub 환경 보호(CI 설정) |
 
 ## 6. 만들지 않은 것과 이유
 
@@ -103,7 +108,6 @@
 | RI-04 Azure OpenAI 모델 배포(deployments) | 모델 이름·버전·용량이 D5 · P7 대기 | 결정 후 `accounts/deployments` 추가 |
 | RI-05 Azure OpenAI 보조 리전 | APIM 백엔드 풀(429·5xx 폴백 ≤ 3) 설계와 함께 결정 | D5 이후 |
 | RI-03 APIM 내부(VNet) 모드 · API · 정책 | 내부 모드는 SKU·비용 결정 대기, 정책은 모델 배포 이후 | 외부 모드로 조건부 생성(`enableApim`) |
-| ACR Private Endpoint(결정 D-ACR) | PPT PE 5개 범위 밖. 공용 접근 Disabled 상태에서는 이미지 풀·GitHub 호스티드 러너 푸시 경로가 없음 | ① ACR PE + privatelink.azurecr.io 추가 또는 ② 자체 호스팅 러너/ACR Tasks 중 결정 |
 | AMPLS(App Insights 사설 수집) | DNS 영역 추가가 필요해 PPT 범위 밖 | 결정 대기 |
 | RI-16 경보 규칙(가용성 · 오류율) | 임계값이 SLO(08_nonfunctional) 확정 대기 | 예산만 생성 |
 | Container Apps 앱 · 잡(retrieval · alert · ingest) | 앱/잡 정의는 배포 파이프라인 범위 | 환경까지만 생성 |
@@ -117,9 +121,10 @@
 | 파라미터 빌드 | `az bicep build-params --file infra/main.dev.bicepparam --outfile <임시 경로>` | 자유 |
 | what-if | `az deployment group what-if -g <rg> --parameters infra/main.dev.bicepparam` | **사용자 승인 후**(구독 접속) |
 | 배포 | `az deployment group create …` / `azd provision` | **사용자 승인 후**, what-if 결과 검토 뒤 |
+| 러너 등록 | `az vm run-command create … --script @infra/runner/register-runner.sh --protected-parameters RUNNER_TOKEN=…` | **사용자 승인 후**, 배포 뒤(런북 "러너 등록") |
 
 Windows 콘솔(cp949)에서 `--stdout` 을 쓰면 한글 설명 때문에 Azure CLI 가 `UnicodeEncodeError` 로 실패합니다. `PYTHONUTF8=1` · `PYTHONIOENCODING=utf-8` 을 설정하거나 파일 출력(`--outfile`)을 씁니다.
-배포 전에 채울 값: `apimPublisherEmail`(enableApim 이 true 일 때), `budgetContactEmails`(선택), `pgEntraAdminObjectId` · `pgEntraAdminName`(선택), `monthlyBudgetAmount`(임시 500).
+배포 전에 채울 값: `apimPublisherEmail`(enableApim 이 true 일 때), `budgetContactEmails`(선택), `pgEntraAdminObjectId` · `pgEntraAdminName`(선택), `monthlyBudgetAmount`(임시 500), `runnerSshPublicKey`(공개 키만, enableRunner 가 true 일 때), `deployPrincipalId`(GitHub OIDC 배포 주체 — 없으면 AcrPush 가 없어 푸시 실패).
 
 ## 8. 게이트 결과(로컬, 2026-11-30, Bicep CLI 0.49.2)
 
@@ -142,4 +147,6 @@ Windows 콘솔(cp949)에서 `--stdout` 을 쓰면 한글 설명 때문에 Azure 
 - X7 반영 후 재실행(2026-12-01): `Succeeded` · Create 53 · Delete 0 · Unsupported 6 → PASS. staging after 값 = 앱 Deny · SCM Deny · SCM 별도 규칙 · 헬스 `/v1/healthz`. 운영 슬롯 siteConfig 는 what-if 출력에서 가려져(`*******`) 미리보기로 못 봤다 → `test_app_service_access_restrictions_and_health_path` 로 정적 판정, 실제 배포 후 `az webapp config access-restriction show` 로 확인.
 - 원본 what-if JSON 은 구독 ID 가 들어 있어 저장소에 남기지 않았다.
 
-미실행: provision(사용자 승인 대상) · APIM 포함 what-if(게시자 이메일 결정 후).
+- X8(D-ACR) 반영 후 재실행(2026-12-01): `Succeeded` · Create 62(+9: ACR PE · DNS 영역 · 링크 · 영역 그룹 · NAT · 공인 IP · 러너 NSG · NIC · VM) · Delete 0 · Unsupported 6 → PASS. after 값: ACR 공용 접근 Disabled · 관리자 끔 / 러너 VM TrustedLaunch · 비밀번호 끔 · 자동 패치 / NAT 는 snet-runner 에만. 러너 SSH 공개 키는 일회용 키를 만들어 공개 키만 넘기고 바로 삭제했다. `deployPrincipalId` 가 비어 AcrPush 는 미리보기에 없다.
+
+미실행: provision(사용자 승인 대상) · 러너 등록 · APIM 포함 what-if(게시자 이메일 결정 후).

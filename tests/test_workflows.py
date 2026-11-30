@@ -31,7 +31,7 @@ def test_release_uses_oidc_and_no_plaintext_secrets():
 def test_release_order_whatif_build_staging_smoke_swap_observe():
     t = _text("release.yml")
     t = t[t.index("\njobs:"):]                                    # 머리 주석의 낱말이 아니라 실제 단계 순서를 본다
-    order = ["uses: ./.github/workflows/pr-gates.yml", "whatif_gate.py", "az acr build", "--slot staging",
+    order = ["uses: ./.github/workflows/pr-gates.yml", "whatif_gate.py", "docker push", "--slot staging",
              "proof/smoke_dev.py", "slot swap", "sleep 300", "오류율 1% 초과 — 재스왑(롤백)"]
     pos = [t.index(k) for k in order]
     assert pos == sorted(pos), order
@@ -63,6 +63,24 @@ def test_app_service_access_restrictions_and_health_path():
     server = (ROOT / "services" / "api" / "server.py").read_text(encoding="utf-8")
     assert f'path == "{path}"' in server, path                            # Bicep 헬스 경로 ↔ 서버 라우트
     assert f"{path}" in (ROOT / "proof" / "smoke_dev.py").read_text(encoding="utf-8")
+
+
+def test_only_release_build_runs_on_vnet_runner():
+    """결정 X8: 이미지 빌드·푸시만 VNet 자체 호스팅 러너(rfc-vnet). PR 게이트·배포는 호스티드 러너 — 포크 PR 코드가 VNet 에 닿지 않는다."""
+    gates = _text("pr-gates.yml")
+    assert "self-hosted" not in gates and "rfc-vnet" not in gates
+    rel = _text("release.yml")
+    jobs = rel[rel.index("\njobs:"):]
+    build = jobs[jobs.index("\n  build:"):jobs.index("\n  deploy:")]
+    deploy = jobs[jobs.index("\n  deploy:"):]
+    assert "runs-on: [self-hosted, linux, rfc-vnet]" in build
+    assert "self-hosted" not in deploy
+    assert "az acr build" not in rel                                      # ACR Tasks 경로를 쓰지 않는다
+    steps = ["az acr login", "docker build", "docker push", "러너 정리"]
+    pos = [build.index(k) for k in steps]
+    assert pos == sorted(pos), steps
+    cleanup = build[build.index("러너 정리"):]
+    assert "if: always()" in cleanup and "az logout" in cleanup and "docker logout" in cleanup
 
 
 def test_container_images_run_as_non_root_and_prod_uses_stripped_build():

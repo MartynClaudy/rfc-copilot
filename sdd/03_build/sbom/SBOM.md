@@ -11,9 +11,9 @@
 | LIB | 서드파티 라이브러리·런타임 | 1 | 8 | 0 | 0 | 9 |
 | AI | AI 모델·프롬프트·설정 | 6 | 2 | 3 | 1 | 12 |
 | DAT | 데이터 원천·참조 데이터 | 2 | 3 | 4 | 7 | 16 |
-| PLT | 클라우드·외부 서비스 | 0 | 18 | 1 | 0 | 19 |
+| PLT | 클라우드·외부 서비스 | 0 | 19 | 1 | 0 | 20 |
 | DEV | 개발·검증·전달 도구 | 11 | 8 | 0 | 0 | 19 |
-| **계** | | **34** | **41** | **8** | **10** | **93** |
+| **계** | | **34** | **42** | **8** | **10** | **94** |
 
 ## 2. 역할 × 층 (구성요소 수, 금지 포함)
 
@@ -25,7 +25,7 @@
 | `db-dev` | 정형 저장소·정합 규칙 개발자 | 데이터 | 3 | 1 | 0 | 0 | 0 | 1 | `services/common/`, `services/facts/`, `db/`, `sdd/01_planning/04_data/` |
 | `ai-dev` | LLM·RAG·가드레일·에이전트 런타임 개발자 | AI | 7 | 3 | 12 | 0 | 0 | 1 | `services/rag/`, `services/guard/`, `services/agent/`, `services/router/`, `services/registry/`, `services/report/`, `prompts/` |
 | `backend-dev` | API·채널 개발자 | BE·인프라 | 5 | 4 | 0 | 0 | 0 | 0 | `services/__init__.py`, `services/api/`, `services/alert/`, `services/telemetry/`, `services/web/`, `sdd/01_planning/02_screen/` |
-| `infra-dev` | IaC·CI/CD·운영 개발자 | BE·인프라 | 0 | 0 | 0 | 0 | 16 | 4 | `infra/`, `.github/`, `proof/smoke_dev.py`, `sdd/01_planning/06_iac/`, `sdd/05_operate/` |
+| `infra-dev` | IaC·CI/CD·운영 개발자 | BE·인프라 | 0 | 0 | 0 | 0 | 17 | 4 | `infra/`, `.github/`, `proof/smoke_dev.py`, `sdd/01_planning/06_iac/`, `sdd/05_operate/` |
 | `test-dev` | 시험·평가·검증 담당 | QA | 0 | 0 | 0 | 0 | 0 | 5 | `tests/`, `evals/`, `proof/run_proof.py`, `proof/minitest.py`, `sdd/01_planning/10_test/`, `sdd/04_verify/` |
 | `sec-reviewer` | 보안·라이선스 검토자(읽기 전용) | 컴플라이언스 | 0 | 0 | 0 | 0 | 0 | 2 | — (검토 전용) |
 
@@ -99,7 +99,7 @@
 | ID | 구성요소 | RC·RI | 버전 | 공급자 | 라이선스 | 상태 | 소유 | 단계 | 결정 |
 |---|---|---|---|---|---|---|---|---|---|
 | PLT-01 | App Service(chat-api, 슬롯 2: prod·staging) | RI-01 | — | Microsoft Azure | Microsoft Azure 서비스 약관 | planned | `infra-dev` | P7-S1 | — |
-| PLT-02 | Container Registry(관리자 끔·AcrPull) | RI-02 | — | Microsoft Azure | Microsoft Azure 서비스 약관 | planned | `infra-dev` | P7-S1 | — |
+| PLT-02 | Container Registry(관리자 끔·공용 접근 Disabled·PE·AcrPull/AcrPush — 결정 X8) | RI-02 | — | Microsoft Azure | Microsoft Azure 서비스 약관 | planned | `infra-dev` | P7-S1 | — |
 | PLT-03 | API Management(AI 게이트웨이·백엔드 풀) | RI-03 | — | Microsoft Azure | Microsoft Azure 서비스 약관 | planned | `infra-dev` | P7-S1 | — |
 | PLT-04 | Azure OpenAI(주 리전) | RI-04 | — | Microsoft Azure | Microsoft Azure 서비스 약관 | planned | `infra-dev` | P7-S1 | — |
 | PLT-05 | Azure OpenAI(보조 리전) | RI-05 | — | Microsoft Azure | Microsoft Azure 서비스 약관 | planned | `infra-dev` | P7-S1 | — |
@@ -110,10 +110,11 @@
 | PLT-10 | Blob Storage(raw 보관·세션 이관) | RI-10 | — | Microsoft Azure | Microsoft Azure 서비스 약관 | planned | `infra-dev` | P7-S1 | — |
 | PLT-11 | Key Vault | RI-11 | — | Microsoft Azure | Microsoft Azure 서비스 약관 | planned | `infra-dev` | P7-S1 | — |
 | PLT-12 | Application Insights · Log Analytics | RI-12 | — | Microsoft Azure | Microsoft Azure 서비스 약관 | planned | `infra-dev` | P7-S1 | — |
-| PLT-13 | VNet 10.40.0.0/16 · Private Endpoint 5 · 사설 DNS 6 | RI-13 | — | Microsoft Azure | Microsoft Azure 서비스 약관 | planned | `infra-dev` | P7-S1 | — |
+| PLT-13 | VNet 10.40.0.0/16 · Private Endpoint 6(PPT 5 + ACR) · 사설 DNS 7 · 서브넷 5 | RI-13 | — | Microsoft Azure | Microsoft Azure 서비스 약관 | planned | `infra-dev` | P7-S1 | — |
 | PLT-14 | Container Apps(retrieval·alert·ingest) | RI-14 | — | Microsoft Azure | Microsoft Azure 서비스 약관 | planned | `infra-dev` | P7-S1 | — |
 | PLT-15 | 사용자 할당 관리 ID(uami, RBAC 6개·키 0개) | RI-15 | — | Microsoft Azure | Microsoft Azure 서비스 약관 | planned | `infra-dev` | P7-S1 | — |
 | PLT-16 | 경보·예산(RG-11 예산 80%) | RI-16 | — | Microsoft Azure | Microsoft Azure 서비스 약관 | planned | `infra-dev` | P7-S1 | — |
+| PLT-20 | GitHub Actions 자체 호스팅 러너 VM(snet-runner · NAT Gateway, Ubuntu 24.04) + actions/runner | RX-03 | — | Microsoft Azure · GitHub | Microsoft Azure 서비스 약관 · actions/runner MIT | planned | `infra-dev` | P7-S2 | — |
 | PLT-17 | 공공데이터포털(data.go.kr) 실거래가 API 게이트웨이 | RX-01 | — | 공공데이터포털 | 공공데이터포털 이용약관(일 5,000건) | planned | `data-dev` | P4-S1 | — |
 | PLT-18 | 정책브리핑(www.korea.kr) | RX-02 | — | 문화체육관광부 | robots Allow · 공공누리 문서별 표시 | planned | `data-dev` | P4-S7 | — |
 | PLT-19 | R-ONE Open API | — | — | 한국부동산원 | 통계 Open API 이용 조건 | decision-pending | `data-dev` | P4 | D8 |
