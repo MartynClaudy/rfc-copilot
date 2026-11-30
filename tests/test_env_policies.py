@@ -57,7 +57,7 @@ def test_strip_removes_all_comments_and_docstrings_and_keeps_behavior():
     assert ns_after["Box"]().only_doc() is None  # 본문이 비면 pass 로 채워져 실행된다
 
 
-def test_prod_build_of_services_is_stripped_and_equivalent(tmp_path):
+def test_ac48_prod_build_of_services_is_stripped_and_equivalent(tmp_path):
     out = tmp_path / "prod" / "services"
     assert comment_tool.cmd_strip(ROOT / "services", out) == []
     assert comment_tool.cmd_verify_stripped(out) == []

@@ -1,0 +1,108 @@
+"""정형 저장소(mart.trades)와 deal_facts — 답변 숫자의 유일한 원천(ADR-104, facts_feature_spec AC-5·11~13).
+
+로컬은 sqlite3, 운영은 PostgreSQL 16 을 쓴다. SQL 은 두 엔진에 공통인 문법만 쓰고, 값은 모두 바인딩한다.
+조회 SQL 은 SELECT 1문 + LIMIT(≤ 200)만 쓴다(rfc_reader 역할 상당, PPT 21장 RTB-4).
+"""
+from __future__ import annotations
+
+import hashlib
+import sqlite3
+from pathlib import Path
+
+from services.ingest import parser
+
+SOURCE_MOLIT = "국토교통부 실거래가 공개자료(공공데이터포털)"
+
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS trades (
+  row_hash TEXT PRIMARY KEY,
+  kind TEXT NOT NULL, region_code TEXT NOT NULL, umd_nm TEXT, complex_name TEXT, jibun TEXT,
+  area_m2 REAL NOT NULL, area_pyeong REAL NOT NULL, floor INTEGER,
+  deal_date TEXT NOT NULL, deal_ym TEXT NOT NULL,
+  amount_won INTEGER NOT NULL CHECK (amount_won > 0),
+  is_cancelled INTEGER NOT NULL, cancel_day TEXT, land_leasehold INTEGER NOT NULL,
+  batch_id TEXT NOT NULL
+)"""
+
+# 집계 대상 조건(해제·토지임대부 제외)은 이 한 곳에만 둔다. 값은 전부 바인딩(:name).
+_WHERE = """kind = :kind AND region_code = :lawd_cd AND deal_ym BETWEEN :ym_from AND :ym_to
+  AND area_m2 BETWEEN :area_min AND :area_max AND (:umd = '' OR umd_nm = :umd)"""
+_FACT_SQL = {
+    "agg": f"SELECT COUNT(*), MIN(amount_won), MAX(amount_won) FROM trades WHERE {_WHERE} "
+           "AND is_cancelled = 0 AND land_leasehold = 0 LIMIT 1",
+    "median": f"SELECT amount_won FROM trades WHERE {_WHERE} AND is_cancelled = 0 AND land_leasehold = 0 "
+              "ORDER BY amount_won LIMIT 1 OFFSET :offset",
+    "cancelled": f"SELECT COUNT(*) FROM trades WHERE {_WHERE} AND is_cancelled = 1 LIMIT 1",
+}
+_HASH_FIELDS = ("kind", "region_code", "umd_nm", "jibun", "complex_name", "area_m2", "floor", "deal_date",
+                "amount_won")
+
+
+def _ym_label(ym: str) -> str:
+    return f"{int(ym[:4])}년 {int(ym[4:])}월"
+
+
+class DealStore:
+    """실거래 정형 저장소. ingest_xml 로 적재하고 deal_facts 로만 수치를 꺼낸다."""
+
+    def __init__(self, path: str = ":memory:") -> None:
+        """저장소를 연다(기본: 메모리). check_same_thread=False 는 로컬 HTTP 서버의 스레드 공유용."""
+        self.conn = sqlite3.connect(path, check_same_thread=False)
+        self.conn.execute(_SCHEMA)
+
+    def ingest_xml(self, xml_text: str, batch_id: str, kind: str = "trade") -> int:
+        """응답 1건을 파싱·정규화해 upsert 한다. 같은 응답을 다시 넣어도 행 수가 같다(AC-5). 적재 행 수를 돌려준다."""
+        rows = [parser.normalize_trade(item, kind) for item in parser.parse_trade_xml(xml_text)]
+        seen: dict[str, int] = {}
+        with self.conn:
+            for row in rows:
+                base = hashlib.sha256("|".join(str(row[f]) for f in _HASH_FIELDS).encode("utf-8")).hexdigest()[:24]
+                seen[base] = seen.get(base, 0) + 1          # 같은 내용의 거래(일괄 거래)는 순번으로 보존
+                row_hash = f"{base}-{seen[base]}"
+                self.conn.execute(
+                    "INSERT INTO trades VALUES (:row_hash,:kind,:region_code,:umd_nm,:complex_name,:jibun,:area_m2,"
+                    ":area_pyeong,:floor,:deal_date,:deal_ym,:amount_won,:is_cancelled,:cancel_day,:land_leasehold,"
+                    ":batch_id) ON CONFLICT(row_hash) DO UPDATE SET is_cancelled=excluded.is_cancelled, "
+                    "cancel_day=excluded.cancel_day, batch_id=excluded.batch_id",
+                    {**row, "row_hash": row_hash, "batch_id": batch_id})
+        return len(rows)
+
+    def count(self) -> int:
+        """저장된 전체 행 수(시험·운영 점검용)."""
+        return self.conn.execute("SELECT COUNT(*) FROM trades LIMIT 1").fetchone()[0]
+
+    def row_hashes(self) -> list[str]:
+        """저장된 row_hash 목록(시험용, 최대 200건)."""
+        return [r[0] for r in self.conn.execute("SELECT row_hash FROM trades ORDER BY row_hash LIMIT 200")]
+
+    @staticmethod
+    def fact_queries() -> list[str]:
+        """deal_facts 가 쓰는 SQL 원문 목록(값이 박혀 있지 않은지 시험으로 확인, AC-13)."""
+        return list(_FACT_SQL.values())
+
+    def deal_facts(self, lawd_cd: str, ym_from: str, ym_to: str, kind: str = "trade",
+                   area_min: float = 0.0, area_max: float = 10_000.0, umd: str = "") -> dict:
+        """조건에 맞는 거래의 건수·중위(하위 중위)·최저·최고·해제 건수를 SQL 로 계산한다. 0건이면 no_data=True(오류 아님)."""
+        p = {"kind": kind, "lawd_cd": lawd_cd, "ym_from": ym_from, "ym_to": ym_to,
+             "area_min": float(area_min), "area_max": float(area_max), "umd": umd or ""}
+        cnt, lo, hi = self.conn.execute(_FACT_SQL["agg"], p).fetchone()
+        cancelled = self.conn.execute(_FACT_SQL["cancelled"], p).fetchone()[0]
+        median = None
+        if cnt:
+            median = self.conn.execute(_FACT_SQL["median"], {**p, "offset": (cnt - 1) // 2}).fetchone()[0]
+        return {
+            "query": {"lawd_cd": lawd_cd, "umd": umd, "ym_from": ym_from, "ym_to": ym_to, "kind": kind,
+                      "area_min": float(area_min), "area_max": float(area_max)},
+            "count": cnt, "median_won": median, "min_won": lo, "max_won": hi,
+            "cancelled_count": cancelled, "no_data": cnt == 0,
+            "source": SOURCE_MOLIT,
+            "base_month": f"{_ym_label(ym_from)}~{_ym_label(ym_to)}",
+        }
+
+
+def load_fixtures(store: DealStore, folder: Path) -> int:
+    """폴더의 trade_*.xml 픽스처를 모두 적재한다(로컬 시연·시험용). 적재 행 수 합계를 돌려준다."""
+    total = 0
+    for path in sorted(Path(folder).glob("trade_*.xml")):
+        total += store.ingest_xml(path.read_text(encoding="utf-8"), batch_id=f"fixture:{path.stem}")
+    return total

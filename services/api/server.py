@@ -1,0 +1,165 @@
+"""chat-api 로컬 서버(RC-02) — 표준 라이브러리 HTTP 서버로 SSE 를 낸다(05_api 계약, PPT 65장).
+
+엔드포인트(슬라이스 S1): GET / (채팅 화면) · GET /v1/healthz · GET /v1/readyz · POST /v1/chat/stream
+SSE 순서: (tool_start tool_result)* token* (done | error). done 에 citations ≥ 1 · usage · versions.
+핸들러 로직(handle_chat)은 프레임워크와 무관한 함수로 두어, 운영 이식 때 FastAPI 어댑터만 붙인다.
+
+실행: python -m services.api.server --port 8787 [--today 2026-11-30]
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+import json
+import subprocess
+import time
+import uuid
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from typing import Callable
+
+from services.agent import loop
+from services.agent.fake_model import FakeModel
+from services.facts.store import DealStore, load_fixtures
+
+ROOT = Path(__file__).resolve().parents[2]
+WEB_INDEX = ROOT / "services" / "web" / "index.html"
+FIXTURES = ROOT / "evals" / "fixtures" / "molit"
+MAX_INPUT = 4000  # GR-01 (L1 입력 가드의 길이 규칙 — 나머지 L1 규칙은 슬라이스 S3)
+
+
+def _build_version() -> str:
+    try:
+        return subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=ROOT, capture_output=True,
+                              text=True, timeout=5).stdout.strip() or "dev"
+    except (OSError, subprocess.SubprocessError):
+        return "dev"
+
+
+VERSIONS = {"spec": "rfc-spec@P1-S3", "agent": "AGT-01@0.1.0", "prompt": "chat-agent@0.1.0",
+            "model": FakeModel.name, "build": _build_version()}
+
+
+def _chunks(text: str, size: int = 24) -> list[str]:
+    """답변을 토큰 이벤트 단위로 나눈다(줄바꿈은 보존)."""
+    return [text[i:i + size] for i in range(0, len(text), size)]
+
+
+def handle_chat(body: dict, model, toolbox: loop.Toolbox, send: Callable[[str, dict], None]) -> None:
+    """채팅 요청 1건을 처리하며 SSE 이벤트를 send(event, data) 로 순서대로 보낸다. 종료 이벤트는 정확히 1개."""
+    start = time.perf_counter()
+    trace_id = uuid.uuid4().hex[:16]
+    message = str(body.get("message", "")).strip()
+    if not message:
+        send("error", loop.structured_error("invalid_request", "질문이 비어 있습니다", "질문을 입력해 주세요", trace_id))
+        return
+    if len(message) > MAX_INPUT:
+        send("error", loop.structured_error("guardrail_blocked", f"질문이 {MAX_INPUT:,}자를 넘습니다",
+                                            "질문을 줄여 다시 보내 주세요", trace_id, "GR-01", "L1"))
+        return
+
+    def on_event(e: dict) -> None:
+        """루프의 도구 이벤트를 SSE 로 그대로 내보낸다."""
+        name = e.pop("event")
+        send(name, e)
+
+    result = loop.run_turn(message, model, toolbox, on_event=on_event, trace_id=trace_id)
+    if result.status != "done":
+        send("error", result.error)
+        return
+    ttft_ms = None
+    for piece in _chunks(result.text):
+        if ttft_ms is None:
+            ttft_ms = round((time.perf_counter() - start) * 1000, 1)
+        send("token", {"text": piece})
+    send("done", {"citations": result.citations, "trace_id": trace_id,
+                  "usage": {"ttft_ms": ttft_ms, "iterations": result.iterations}, "versions": VERSIONS})
+
+
+def build_server(host: str = "127.0.0.1", port: int = 8787, today: dt.date | None = None,
+                 store: DealStore | None = None) -> ThreadingHTTPServer:
+    """서버를 만든다(시작은 호출 측). 저장소를 주지 않으면 시험용 가상 픽스처를 메모리에 적재한다."""
+    today = today or dt.date.today()
+    if store is None:
+        store = DealStore(":memory:")
+        load_fixtures(store, FIXTURES)
+    toolbox = loop.Toolbox(store=store, today=today)
+    model = FakeModel(today=today)
+
+    class Handler(BaseHTTPRequestHandler):
+        """요청 처리기. 응답마다 X-Request-Id 를 붙인다."""
+
+        def log_message(self, fmt, *args):  # noqa: D401 - 기본 접근 로그 끔(요청 본문·질의 로그 금지)
+            """접근 로그를 남기지 않는다(질문 원문이 로그에 남지 않게)."""
+
+        def _json(self, status: int, payload: dict) -> None:
+            data = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("X-Request-Id", uuid.uuid4().hex[:16])
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+
+        def do_GET(self) -> None:  # noqa: N802
+            """화면·헬스·준비 상태."""
+            path = self.path.split("?", 1)[0]
+            if path == "/v1/healthz":
+                return self._json(200, {"status": "ok"})
+            if path == "/v1/readyz":
+                return self._json(200, {"status": "ready", "trades": store.count()})
+            if path in ("/", "/index.html"):
+                data = WEB_INDEX.read_bytes()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+                return
+            self._json(404, {"code": "not_found", "message": "없는 경로입니다"})
+
+        def do_POST(self) -> None:  # noqa: N802
+            """POST /v1/chat/stream — SSE 응답."""
+            if self.path.split("?", 1)[0] != "/v1/chat/stream":
+                return self._json(404, {"code": "not_found", "message": "없는 경로입니다"})
+            try:
+                length = int(self.headers.get("Content-Length", "0"))
+                body = json.loads(self.rfile.read(length) or b"{}")
+            except (ValueError, json.JSONDecodeError):
+                body = {}
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("X-Request-Id", uuid.uuid4().hex[:16])
+            self.end_headers()
+
+            def send(event: str, data: dict) -> None:
+                """SSE 이벤트 1건을 쓰고 바로 내보낸다(버퍼링 없이)."""
+                payload = json.dumps(data, ensure_ascii=False)
+                self.wfile.write(f"event: {event}\ndata: {payload}\n\n".encode("utf-8"))
+                self.wfile.flush()
+
+            handle_chat(body, model, toolbox, send)
+
+    return ThreadingHTTPServer((host, port), Handler)
+
+
+def main(argv=None) -> int:
+    """명령행 진입점: 로컬 서버를 띄운다(시험용 가상 데이터)."""
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--port", type=int, default=8787)
+    ap.add_argument("--today", help="기준일 YYYY-MM-DD(기본: 오늘)")
+    a = ap.parse_args(argv)
+    today = dt.date.fromisoformat(a.today) if a.today else None
+    httpd = build_server(a.host, a.port, today=today)
+    print(f"RFC chat-api 로컬 서버: http://{a.host}:{httpd.server_address[1]}  (시험용 가상 데이터)", flush=True)
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

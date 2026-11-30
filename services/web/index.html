@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RealField Copilot</title>
+<!--
+  RFC 채팅 화면(RC-01) — 슬라이스 S1. POST /v1/chat/stream 의 SSE 를 받아 그린다.
+  화면 검증 규약(data-testid)은 RFQ 리테일 챗봇 ChatView 를 따른다:
+  msg-list[data-stream-state] · agent-chip · msg-assistant · msg-text · citations · citation-chip · stream-done · chat-error
+  ?q=질문 이 있으면 자동으로 보낸다(헤드리스 캡처용).
+-->
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --muted:#5d6675; --line:#dfe3ea; --accent:#1f5fbf; --ok:#1d7a46; --err:#b42318; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.6 "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif; }
+  header { padding:16px 20px; background:var(--card); border-bottom:1px solid var(--line); }
+  header h1 { margin:0; font-size:18px; }
+  header p { margin:2px 0 0; color:var(--muted); font-size:13px; }
+  main { max-width:820px; margin:0 auto; padding:16px; }
+  .msg { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin:10px 0; }
+  .user { border-left:4px solid var(--accent); }
+  .chip { display:inline-block; font-size:12px; color:var(--muted); background:#eef1f6; border-radius:12px; padding:2px 10px; margin:0 6px 6px 0; }
+  .msg-text { white-space:pre-wrap; }
+  .citations { margin-top:10px; border-top:1px dashed var(--line); padding-top:8px; }
+  .citation-chip { display:block; font-size:13px; color:var(--ink); background:#eef6f0; border:1px solid #cfe6d7; border-radius:8px; padding:6px 10px; margin-top:6px; }
+  .done { color:var(--ok); font-size:12px; margin-top:6px; }
+  .error { color:var(--err); background:#fdecea; border:1px solid #f5c2bd; border-radius:8px; padding:8px 10px; }
+  form { display:flex; gap:8px; margin-top:12px; }
+  input { flex:1; padding:10px 12px; border:1px solid var(--line); border-radius:8px; font:inherit; }
+  button { padding:10px 16px; border:0; border-radius:8px; background:var(--accent); color:#fff; font:inherit; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:default; }
+  .note { color:var(--muted); font-size:12px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>RealField Copilot</h1>
+  <p>근거가 있을 때만 답하는 부동산 챗봇 · 숫자는 실거래 데이터베이스 값만 씁니다</p>
+</header>
+<main>
+  <div id="list" data-testid="msg-list" data-stream-state="idle"></div>
+  <form id="form">
+    <input id="q" data-testid="chat-input" maxlength="4000" placeholder="예: 개포동 30평대 요즘 매매가 알려줘" autocomplete="off">
+    <button id="send" data-testid="chat-send" type="submit">보내기</button>
+  </form>
+  <p class="note">로컬 시연 서버는 시험용 가상 데이터를 씁니다(실제 거래가 아님).</p>
+</main>
+<script>
+const list = document.getElementById('list');
+const form = document.getElementById('form');
+const input = document.getElementById('q');
+const sendBtn = document.getElementById('send');
+
+function el(tag, cls, testid, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (testid) e.dataset.testid = testid;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+async function ask(question) {
+  list.dataset.streamState = 'streaming';
+  sendBtn.disabled = true;
+  const u = el('div', 'msg user', 'msg-user'); u.textContent = question; list.appendChild(u);
+  const a = el('div', 'msg', 'msg-assistant'); a.dataset.done = 'false';
+  const chips = el('div', '', 'agent-chips'); const text = el('div', 'msg-text', 'msg-text', '');
+  a.append(chips, text); list.appendChild(a);
+  try {
+    const res = await fetch('/v1/chat/stream', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ session_id: 'web', message: question }) });
+    const reader = res.body.getReader(); const dec = new TextDecoder('utf-8'); let buf = '';
+    for (;;) {
+      const { value, done } = await reader.read(); if (done) break;
+      buf += dec.decode(value, { stream: true });
+      let i;
+      while ((i = buf.indexOf('\n\n')) >= 0) {
+        const block = buf.slice(0, i); buf = buf.slice(i + 2);
+        const ev = (block.match(/^event: (.*)$/m) || [])[1];
+        const data = JSON.parse((block.match(/^data: (.*)$/m) || [])[1] || '{}');
+        if (ev === 'tool_start') { const c = el('span', 'chip', 'agent-chip', '도구 실행: ' + data.tool); c.dataset.agentNode = data.tool; chips.appendChild(c); }
+        else if (ev === 'tool_result') { chips.appendChild(el('span', 'chip', 'tool-result', '결과: ' + data.summary)); }
+        else if (ev === 'token') { text.textContent += data.text; }
+        else if (ev === 'done') {
+          const cs = el('div', 'citations', 'citations'); cs.appendChild(el('div', 'note', '', '근거'));
+          for (const c of data.citations) {
+            const chip = el('div', 'citation-chip', 'citation-chip', `${c.source} · 기준월 ${c.base_month} · 조회일 ${c.fetched_at}`);
+            chip.dataset.kind = c.kind; cs.appendChild(chip);
+          }
+          a.appendChild(cs); a.appendChild(el('div', 'done', 'stream-done', '응답 완료'));
+          a.dataset.done = 'true'; list.dataset.streamState = 'done';
+        } else if (ev === 'error') {
+          const er = el('div', 'error', 'chat-error', `[${data.code}${data.rule ? ' ' + data.rule : ''}] ${data.message} — ${data.hint}`);
+          er.setAttribute('role', 'alert'); a.appendChild(er); list.dataset.streamState = 'error';
+        }
+      }
+    }
+  } catch (e) {
+    const er = el('div', 'error', 'chat-error', 'NETWORK_ERROR ' + e); er.setAttribute('role', 'alert'); a.appendChild(er);
+    list.dataset.streamState = 'error';
+  } finally { sendBtn.disabled = false; }
+}
+
+form.addEventListener('submit', (e) => { e.preventDefault(); const q = input.value.trim(); if (q) { input.value = ''; ask(q); } });
+const auto = new URLSearchParams(location.search).get('q');
+if (auto) ask(auto);
+</script>
+</body>
+</html>

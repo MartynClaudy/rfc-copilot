@@ -1,6 +1,6 @@
 """출처 레지스트리 시험 — sdd/01_planning/04_data/source_assessment.md 의 판정을 코드로 고정한다.
 
-AC 매핑은 P1-S3(ingest_feature_spec)에서 부여한다. 그 전까지는 일반 시험 이름을 쓴다.
+AC 매핑: AC-8(미등록·거부 출처), AC-9(korea_kr_press 제1유형만) — ingest_feature_spec.
 """
 import sys
 
@@ -31,7 +31,7 @@ def test_public_api_sources_are_allowed():
         assert d.allowed, (sid, d.reason)
 
 
-def test_korea_kr_press_requires_kogl_type_1():
+def test_ac9_korea_kr_press_requires_kogl_type_1():
     assert sources.admit("korea_kr_press", url=KOREA_KR, kogl_type=1).allowed
     d4 = sources.admit("korea_kr_press", url=KOREA_KR, kogl_type=4)
     assert not d4.allowed and "제1유형" in d4.reason
@@ -48,14 +48,14 @@ def test_korea_kr_press_rejects_other_hosts_and_paths():
                              kogl_type=1).allowed  # https 만
 
 
-def test_denied_sources_return_reason():
+def test_ac8_denied_sources_return_reason():
     for sid in ("naver_search", "naver_land", "hanbang", "molit_web", "reb_statistics_web",
                 "fsc_press", "crawl_test_quotes"):
         d = sources.admit(sid)
         assert not d.allowed and d.reason, sid
 
 
-def test_unknown_source_is_denied_not_allowed_by_default():
+def test_ac8_unknown_source_is_denied_not_allowed_by_default():
     d = sources.admit("some_new_site")
     assert not d.allowed and "등록되지 않은" in d.reason
 

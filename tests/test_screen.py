@@ -1,0 +1,16 @@
+"""화면 검증 시험(chat_feature_spec AC-39) — 화면 캡처 + Claude Code 판독 기록(SC-01)이 산출물로 있어야 한다."""
+import re
+
+from _helpers import AUTOMATION, ROOT, load
+
+evidence_lint = load(AUTOMATION / "evidence_lint.py", "evidence_lint_screen")
+SC01 = ROOT / "sdd" / "04_verify" / "evidence" / "SC-01"
+
+
+def test_ac39_sc01_capture_reviewed_and_passed():
+    assert SC01.is_dir(), "SC-01 캡처 산출물이 없습니다 — /capture-verify SC-01 실행"
+    assert evidence_lint.lint_scenario(SC01) == []
+    review = (SC01 / "review.md").read_text(encoding="utf-8")
+    assert re.search(r"^## 결론\s*$\s*PASS", review, re.MULTILINE), "SC-01 결론이 PASS 가 아닙니다"
+    # 화면에서 읽은 내용에 출처와 기준월이 실제로 적혀 있어야 한다
+    assert "출처" in review and "기준월" in review

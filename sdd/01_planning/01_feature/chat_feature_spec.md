@@ -1,0 +1,22 @@
+# chat_feature_spec — 대화 런타임·chat-api·화면 (CHAT)
+
+> 출처: PPT 6·12·13·19·20·59·63·65·66장 · 계획: `02_plan/01_feature/chat_todos.md` · 화면 시나리오: `10_test/README.md` §2
+> 슬라이스 S1 = "개포동 30평대 요즘 매매가" 한 질문이 화면까지 끝까지 도는 범위.
+
+## Acceptance Criteria (EARS)
+
+- **AC-32** (Event) RFC-F001 When a user sends a price question to POST /v1/chat/stream, the chat-api shall emit the first token event within 2 seconds in local mode.
+- **AC-33** (Ubiquitous) RFC-F009 The chat-api shall emit SSE events only in the order (tool_start tool_result)* token* followed by exactly 1 done or 1 error, and done shall carry at least 1 citation.
+- **AC-34** (Event) RFC-F003 When the model requests the deal_facts tool, the agent loop shall append the tool result as data and the next model turn shall use it within 1 additional turn.
+- **AC-35** (Unwanted) RFC-F001 If a price answer contains numbers but deal_facts was not called in that turn, then the output guard shall block it with rule GR-12.
+- **AC-36** (State) RFC-F004 While the agent loop runs, the runtime shall stop with code loop_limit after 8 iterations.
+- **AC-37** (Unwanted) RFC-F004 If the same tool is called with the same arguments 3 times in a row, then the runtime shall stop with code spinning.
+- **AC-38** (Ubiquitous) RFC-F009 The chat-api shall answer GET /v1/healthz with HTTP 200 within 1 second.
+- **AC-39** (Event) RFC-F001 When the chat page receives a done event, the page shall show the answer text and at least 1 citation with source and base month, verified from a screen capture (scenario SC-01).
+- **AC-40** (Unwanted) RFC-F010 If no evidence is found 2 times in a row, then the chat agent shall escalate with code escalated and create 1 handoff ticket (GR-19). (pending: T9 — 슬라이스 S5)
+- **AC-41** (Optional) RFC-F005 Where a request is marked sensitive, the router shall use only the self-hosted model and make 0 external fallback calls. (pending: T10 — 슬라이스 S3)
+- **AC-42** (State) RFC-F003 While a conversation continues for 20 turns, the memory shall keep 100% of identifiers, amounts and dates from case facts in the model input. (pending: T9 — 슬라이스 S5)
+- **AC-43** (Event) RFC-F014 When the budget reaches its cap, the router shall downgrade reasoning requests to the mid tier in 100% of cases. (pending: T10 — 슬라이스 S3)
+
+## Out of scope
+- 실제 LLM 품질 평가(정답도·근거성)는 P6 평가셋에서 판정
