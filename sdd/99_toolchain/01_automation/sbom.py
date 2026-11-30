@@ -95,6 +95,8 @@ def repo_files(root: Path) -> list[str]:
         for name in filenames:
             if name.endswith(".pyc") or (name.startswith(".env") and name != ".env.example"):
                 continue
+            if name == ".git":   # git worktree·submodule 의 .git 은 폴더가 아니라 포인터 파일 — 저장소 파일이 아니다
+                continue
             out.append((Path(dirpath) / name).relative_to(root).as_posix())
     return sorted(out)
 

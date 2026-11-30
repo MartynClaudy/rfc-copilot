@@ -78,6 +78,15 @@ def test_unowned_file_fails_c3(tmp_path):
     assert any("무소유" in e for e in _status(r, "C3")["errors"])
 
 
+def test_git_worktree_pointer_file_is_not_an_unowned_file(tmp_path):
+    """git worktree·submodule 에서는 .git 이 폴더가 아니라 파일이다 — 저장소 파일로 세지 않는다(깨끗한 트리 재현성)."""
+    inv = _repo(tmp_path)
+    (tmp_path / ".git").write_text("gitdir: /elsewhere/.git/worktrees/x\n", encoding="utf-8")
+    assert ".git" not in sbom.repo_files(tmp_path)
+    r = sbom.run_checks(tmp_path, inv, freshness=False)
+    assert not any(".git" in e for e in _status(r, "C3")["errors"])
+
+
 def test_same_prefix_two_roles_fails_c3(tmp_path):
     inv = _inv()
     inv["roles"]["orchestrator"]["owns"].append("services/")
