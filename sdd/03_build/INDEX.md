@@ -4,13 +4,14 @@
 
 - **Absorbed Planning**: 슬라이스 S1(시세 1턴·질문 가이드)과 S2(수집기·계보·하이브리드 검색)가 구현됐다. 구현 AC 는 `trace_lint.py` covered 목록이 정본이다.
 - **entry**: `python -m services.api.server --port 8787 --today 2026-11-30` → `GET /`(채팅 화면 `services/web/index.html`), `POST /v1/chat/stream`(SSE), `GET /v1/healthz`, `GET /v1/readyz`
-- **router**: 아직 없음 — 모델은 결정적 `FakeModel`(질의 분해 + 응답 정책). 실제 LLM 라우터는 슬라이스 S3(T10).
+- **router**: `services/router/router.py` + `routing_rules.yaml`(v3, JSON 문법 YAML) — 민감 요청 자체 호스팅만·예산 강등·429/5xx 장애조치 ≤ 3. `RoutedModel` 이 L0 정책 프롬프트(`prompts/chat-agent@1.0.0.md`)를 붙여 루프에 잇는다. 로컬 서버는 아직 결정적 `FakeModel` 을 쓴다(실제 모델 백엔드는 P7).
 - **leaf / modules**:
   - `services/common/` — 정합 규칙(`units.py` 금액·평·표기), 출처 레지스트리(`sources.py`)
   - `services/ingest/parser.py` — XML 안전 파싱(DOCTYPE·ENTITY 거부), 결과 코드 분류(MOLIT-1 표), 정규화
   - `services/ingest/collector.py` — 실거래가 수집기(호스트 고정·재시도 ≤ 2·중단 코드·일일 예산 5,000·키 비노출·raw 보관·batch_id). 매매만, 전월세는 다음 단계
   - `services/rag/` — 지역 색인(구체성)·토크나이저·BM25(k1 1.2·b 0.4·필드 가중치)·해시 임베딩(hash-ngram-256)·RRF(k 60)·리랭커·`rag_search`(도구 등록)
   - `services/facts/` — `store.py`(sqlite 정형 저장소·upsert·deal_facts, SELECT + LIMIT 만), `verify.py`(숫자·출처 대조), `policy.py`(답변 문장·데이터 없음·최신성 고지)
-  - `services/agent/` — `decompose.py`(질의 분해), `fake_model.py`, `loop.py`(L5 한도·L3 허용목록·L4 GR-12)
+  - `services/guard/guard.py` — L1(GR-01 길이·02 주입·03 PII 마스킹·04 금지 주제)·L3(GR-08 스키마·09 SQL)·L4(GR-13 출력 PII)·GR-18 민감 표시, 6필드 구조화 에러
+  - `services/agent/` — `decompose.py`(질의 분해), `fake_model.py`, `guide.py`, `loop.py`(L1 연결·L3 GR-07~09·L5 한도·L4 GR-11 재검색 1회 후 기권·GR-12·GR-13)
   - `services/api/server.py` — 표준 라이브러리 HTTP 서버, SSE
-- **behavior**: 데이터는 시험용 가상 픽스처(`evals/fixtures/molit/`)뿐이다(실키 D4 미해결 — 수집기는 가짜 fetch 로만 시험). FakeModel 은 rag_search 를 아직 부르지 않는다(서술형 답은 S4). 가드레일 L1 대부분·라우터·이관·레지스트리는 아직 없다.
+- **behavior**: 데이터는 시험용 가상 픽스처(`evals/fixtures/molit/`)뿐이다(실키 D4 미해결 — 수집기는 가짜 fetch 로만 시험). FakeModel 은 rag_search 를 아직 부르지 않는다(서술형 답은 S4). 이관(GR-19)·레지스트리·보고서는 아직 없다.

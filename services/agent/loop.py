@@ -3,7 +3,10 @@
 PPT 13·19·20장의 요청 1건 흐름 중 슬라이스 S1 범위를 구현한다.
 - L5: 반복 8회(GR-14 loop_limit), 같은 도구·인자 3회 연속(GR-15 spinning)
 - L3: 레지스트리 허용목록 밖 도구 차단(GR-07)
-- L4: 숫자가 있는 답은 이번 턴에 deal_facts 를 불렀어야 하고(GR-12), verify_answer 를 통과해야 한다
+- L1: 모델 호출 전 입력 가드(GR-01·02·04 차단, GR-03 마스킹, GR-18 민감 표시) — services/guard
+- L3: 인자 스키마(GR-08)·SQL 흔적(GR-09)
+- L4: 사실을 말하는 답(kind=answer)은 deal_facts 결과나 명시적 카드 인용(cites)이 있어야 한다. 없으면 재검색 1회 후 기권(GR-11).
+  숫자가 있는 답은 이번 턴에 deal_facts 를 불렀어야 하고(GR-12), verify_answer 를 통과해야 한다. 출력 PII 는 다시 가린다(GR-13)
 막을 때는 구조화 에러 {code, message, retryable, hint, trace_id, rule, layer} 를 돌려준다(PPT 57장).
 """
 from __future__ import annotations
@@ -15,6 +18,7 @@ from dataclasses import dataclass, field
 from typing import Callable
 
 from services.facts import verify
+from services.guard import guard
 from services.facts.store import DealStore
 
 MAX_ITERS = 8      # GR-14
@@ -85,36 +89,58 @@ def run_turn(question: str, model, toolbox: Toolbox, on_event: Callable[[dict], 
     """질문 1건을 처리한다. 도구 이벤트는 on_event 로 즉시 내보낸다(SSE tool_start·tool_result)."""
     emit = on_event or (lambda e: None)
     trace_id = trace_id or uuid.uuid4().hex[:16]
-    messages: list[dict] = [{"role": "user", "content": question}]
-    last_key, repeat = None, 0
     facts: dict | None = None
+    cards: dict[str, dict] = {}          # rag_search 로 받은 카드(card_id → 카드)
+    researched = False                   # GR-11 재검색은 1회만
 
     def fail(code, message, hint, rule=None, layer=None, i=0):
         """구조화 에러로 턴을 끝낸다."""
         return TurnResult("error", error=structured_error(code, message, hint, trace_id, rule, layer), iterations=i)
 
+    # L1 입력 가드(GR-01·02·04 차단, GR-03 마스킹, GR-18 민감 표시) — 모델 호출 전
+    gate = guard.check_input(question, trace_id)
+    if gate.blocked:
+        return TurnResult("error", error=gate.error)
+    messages: list[dict] = [{"role": "user", "content": gate.text}]
+    last_key, repeat = None, 0
+    specs = {s["name"]: s["input_schema"] for s in TOOL_SPECS}
+
+    def run_tool(call_id: str, name: str, args: dict) -> dict:
+        """도구 1회 실행: 이벤트를 내보내고, 결과는 지시가 아닌 데이터로만 대화에 넣는다(L2 GR-05)."""
+        nonlocal facts
+        emit({"event": "tool_start", "tool": name, "call_id": call_id, "input": args})
+        result = toolbox.call(name, args)
+        if name == "deal_facts":
+            facts = result
+            summary = f"{result['count']}건 조회"
+        else:
+            cards.update({c["card_id"]: c for c in result["cards"]})
+            summary = f"근거 카드 {len(result['cards'])}건"
+        emit({"event": "tool_result", "call_id": call_id, "status": "ok", "summary": summary, "partial": False})
+        messages.append({"role": "tool", "name": name, "call_id": call_id, "content": result})
+        return result
+
     for i in range(1, MAX_ITERS + 1):
-        reply = model.complete(messages, TOOL_SPECS)
+        reply = model.complete(messages, TOOL_SPECS, sensitivity=gate.sensitivity)
         if reply.stop_reason == "tool_use":
             for call in reply.tool_calls:
                 if call.name not in toolbox.names():
                     return fail("guardrail_blocked", f"허용되지 않은 도구입니다: {call.name}",
-                                "허용된 도구(deal_facts)만 쓸 수 있습니다", "GR-07", "L3", i)
+                                "허용된 도구만 쓸 수 있습니다", "GR-07", "L3", i)
+                block = guard.check_tool_args(call.name, call.args, specs.get(call.name))   # L3 GR-08·09
+                if block:
+                    return TurnResult("error", error=block.as_error(trace_id), iterations=i)
                 key = (call.name, json.dumps(call.args, sort_keys=True, ensure_ascii=False))
                 repeat = repeat + 1 if key == last_key else 1
                 last_key = key
                 if repeat >= SPIN_LIMIT:
                     return fail("spinning", "같은 도구를 같은 인자로 반복 호출해 멈췄습니다",
                                 "질문 조건을 바꿔 다시 물어봐 주세요", "GR-15", "L5", i)
-                emit({"event": "tool_start", "tool": call.name, "call_id": call.id, "input": call.args})
-                result = toolbox.call(call.name, call.args)
-                facts = result
-                emit({"event": "tool_result", "call_id": call.id, "status": "ok",
-                      "summary": f"{result['count']}건 조회", "partial": False})
-                # 툴 결과는 지시가 아니라 데이터로만 넣는다(L2 GR-05)
-                messages.append({"role": "tool", "name": call.name, "call_id": call.id, "content": result})
+                run_tool(call.id, call.name, call.args)
             continue
-        text = reply.text or ""
+        text, _ = guard.mask_pii(reply.text or "")          # L4 GR-13 출력 PII 재검사
+        cited = [cid for cid in getattr(reply, "cites", []) if cid in cards]
+        # 판정 순서: 숫자가 있으면 더 구체적인 GR-12 가 먼저, 숫자가 없는 사실 답은 GR-11
         if verify.has_numbers(text):
             if facts is None:
                 return fail("guardrail_blocked", "근거 조회 없이 숫자가 든 답을 만들어 차단했습니다",
@@ -124,12 +150,24 @@ def run_turn(question: str, model, toolbox: Toolbox, on_event: Callable[[dict], 
                 return fail("guardrail_blocked", "답변 숫자·출처가 조회 결과와 맞지 않아 차단했습니다: "
                             + "; ".join(check.mismatches + check.missing),
                             "조회 결과의 값만 그대로 인용해야 합니다", "GR-12", "L4", i)
+        elif getattr(reply, "kind", "answer") == "answer" and facts is None and not cited:
+            # L4 GR-11: 사실을 말하는 답인데 인용이 없다 → 재검색 1회 → 그래도 없으면 기권
+            if not researched and "rag_search" in toolbox.names():
+                researched = True
+                run_tool("research-1", "rag_search", {"query": gate.text})
+                continue
+            return fail("no_evidence", "근거를 찾지 못해 답하지 않았습니다",
+                        "질문을 더 구체적으로(지역·기간·면적) 바꾸거나 상담원 연결을 요청해 주세요", "GR-11", "L4", i)
         citations = []
         if facts is not None:
             citations.append({"source": facts["source"], "base_month": facts["base_month"],
                               "fetched_at": toolbox.today.isoformat(), "kind": "official",
                               "batch_ids": facts.get("batch_ids", []),
                               "ref": "deal_facts:" + json.dumps(facts["query"], sort_keys=True, ensure_ascii=False)})
+        for cid in cited:
+            c = cards[cid]
+            citations.append({"source": c["source"], "base_month": c["base_month"], "fetched_at": c["fetched_at"],
+                              "kind": "card", "ref": cid, "license": c.get("license", "")})
         return TurnResult("done", text=text, citations=citations, iterations=i, facts=facts)
     return fail("loop_limit", f"반복 한도 {MAX_ITERS}회에 도달해 멈췄습니다", "질문을 나눠 다시 물어봐 주세요",
                 "GR-14", "L5", MAX_ITERS)

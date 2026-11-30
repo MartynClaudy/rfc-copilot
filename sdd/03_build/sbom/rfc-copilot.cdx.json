@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:00769ea6-8d95-5fd1-9e5a-9fe9bd093ddd",
+  "serialNumber": "urn:uuid:c4d31bee-9ce7-50ef-b605-6681c232b699",
   "version": 1,
   "metadata": {
     "tools": {
@@ -349,6 +349,12 @@
           }
         }
       ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "704268b2bc730e400ed32cce47ee1fa719e4bbe9bbbee044680fd57b269392ee"
+        }
+      ],
       "pedigree": {
         "ancestors": [
           {
@@ -369,7 +375,7 @@
         },
         {
           "name": "rfc:status",
-          "value": "planned"
+          "value": "present"
         },
         {
           "name": "rfc:owner",
@@ -411,7 +417,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "cdc5aa96e6e194d69c34823d6088c854ef0f4e59b78f3e2b4f4ddb758741f339"
+          "content": "00a2c2b8ae41cb8555889c029a4e38540c5a8924db196ad16c152467ee9a5b3b"
         }
       ],
       "properties": [
@@ -460,6 +466,12 @@
           }
         }
       ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "18667095e36b3bddf935742554a3f9be5144240f50a48f35249c5d186fed04f3"
+        }
+      ],
       "properties": [
         {
           "name": "rfc:layer",
@@ -467,7 +479,7 @@
         },
         {
           "name": "rfc:status",
-          "value": "planned"
+          "value": "present"
         },
         {
           "name": "rfc:owner",
@@ -509,7 +521,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "ba511a0b1e2db9a5cf22d80e072ea4de536e2b7108baef47f72b2d658ef52fbf"
+          "content": "78852c38e43985bbccf6e752c25ba1ca461e5e737ea6a30f153d0e085fd96e01"
         }
       ],
       "pedigree": {
@@ -754,7 +766,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "97c1d3f5fca095d934c710b5783ef18b5e828e052645634fc2af60ccd6490899"
+          "content": "0f1715a48d7cb0641965dc91daccb2e5e92e6670de0eea12f619cf6cb1b03191"
         }
       ],
       "properties": [
@@ -1711,6 +1723,12 @@
           }
         }
       ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "03d9e9cd2968c8d7b3f479324fee22d0ab63ca11f198b69fe7cad344d229f5ae"
+        }
+      ],
       "properties": [
         {
           "name": "rfc:layer",
@@ -1718,7 +1736,7 @@
         },
         {
           "name": "rfc:status",
-          "value": "planned"
+          "value": "present"
         },
         {
           "name": "rfc:owner",
@@ -1758,6 +1776,12 @@
           }
         }
       ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "6979059a313fd6b329c3155acd257adadcffba446bc7f623dd01c5f173299580"
+        }
+      ],
       "properties": [
         {
           "name": "rfc:layer",
@@ -1765,7 +1789,7 @@
         },
         {
           "name": "rfc:status",
-          "value": "planned"
+          "value": "present"
         },
         {
           "name": "rfc:owner",
@@ -2896,7 +2920,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "314d75b6db999b5c65541ced0af6918b550c3cfe797932bb7a424370b3763fb4"
+          "content": "f2afd1fe0b28b1550c19102563046e4319a7bac2c38676dfef5752070fe957d5"
         }
       ],
       "properties": [
@@ -2948,7 +2972,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "bd2add63dd99bc79f83729d55c131689faea1bb754cf047d71c1788d31244fde"
+          "content": "aedf674b15229bc76c04c8ac5c02d83c40b0f6fa9da6b2faa8dce1d7a36d7813"
         }
       ],
       "pedigree": {

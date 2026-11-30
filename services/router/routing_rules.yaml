@@ -1,0 +1,26 @@
+{
+  "_note": "라우팅 규칙 v3(ADR-102, PPT 59·66장). JSON 문법으로 쓴 YAML 1.2 문서다(JSON 은 YAML 의 부분집합 — 표준 라이브러리 json 으로 읽는다). 바꾸면 회귀 평가 대상.",
+  "version": "v3",
+  "tiers": {
+    "managed": {"classify": "mini", "extract": "mini", "summarize": "mini", "reasoning": "large", "verify": "mid"},
+    "self_hosted": {"classify": "small", "extract": "small", "summarize": "small"}
+  },
+  "rules": [
+    {"id": "R1", "why": "민감 요청은 자체 호스팅만 — 장애면 오류(외부 폴백 금지, RFC-F005-AC5)",
+     "when": {"sensitivity": "sensitive"}, "route": {"path": "self_hosted", "tier": "small"}, "fallback": "error"},
+    {"id": "R2", "why": "예산 한도에 닿으면 reasoning 을 mid 로 한 단계 낮춘다(RFC-F014-AC2)",
+     "when": {"budget": "cap", "role": "reasoning"}, "route": {"path": "managed", "tier": "mid"}},
+    {"id": "R3", "why": "분류·추출·요약은 자체 호스팅 small 우선, 장애면 매니지드 mini",
+     "when": {"role": ["classify", "extract", "summarize"]}, "route": {"path": "self_hosted", "tier": "small"},
+     "fallback": {"path": "managed", "tier": "mini"}},
+    {"id": "R4", "why": "그 밖에는 역할 등급표 그대로(매니지드)",
+     "when": {}, "route": {"path": "managed", "tier": "by_role"}}
+  ],
+  "deployments": {
+    "managed": {"mini": ["mini-primary", "mini-secondary"], "mid": ["mid-primary", "mid-secondary"],
+                "large": ["large-primary", "large-secondary"]},
+    "self_hosted": {"small": ["small-vm"]}
+  },
+  "retry": {"max_attempts": 3, "base_delay_s": 0.5, "respect_retry_after": true, "retry_status": [429, 500, 502, 503, 504]},
+  "timeouts": {"first_byte_s": 15, "total_s": 50}
+}

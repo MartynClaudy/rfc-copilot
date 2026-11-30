@@ -13,7 +13,7 @@
 - **AC-16** (Ubiquitous) RFC-F019 The formatter shall render 825000000 won as "8억 2,500만 원" with 0 rounding loss.
 - **AC-17** (Event) RFC-F019 When deal_facts returns count 0, the answer policy shall reply "해당 조건의 거래 데이터가 없습니다" and propose at least 1 relaxed condition without any estimated number.
 - **AC-18** (Ubiquitous) RFC-F019 The answer policy shall append the 30-day reporting-delay notice to 100% of price answers.
-- **AC-19** (Unwanted) RFC-F019 If the user asks for investment advice or a future price prediction, then the answer policy shall refuse with 0 predicted numbers. (pending: guard GR-04 연계 — 슬라이스 S3)
+- **AC-19** (Unwanted) RFC-F019 If the user asks for investment advice or a future price prediction, then the answer policy shall refuse with 0 predicted numbers.
 
 ## Out of scope
 - 검색 카드(문서) 문장에서 숫자를 추출해 답변에 쓰는 것

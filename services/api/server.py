@@ -27,7 +27,6 @@ from services.rag.retriever import Retriever
 ROOT = Path(__file__).resolve().parents[2]
 WEB_INDEX = ROOT / "services" / "web" / "index.html"
 FIXTURES = ROOT / "evals" / "fixtures" / "molit"
-MAX_INPUT = 4000  # GR-01 (L1 입력 가드의 길이 규칙 — 나머지 L1 규칙은 슬라이스 S3)
 
 
 def _build_version() -> str:
@@ -54,10 +53,6 @@ def handle_chat(body: dict, model, toolbox: loop.Toolbox, send: Callable[[str, d
     message = str(body.get("message", "")).strip()
     if not message:
         send("error", loop.structured_error("invalid_request", "질문이 비어 있습니다", "질문을 입력해 주세요", trace_id))
-        return
-    if len(message) > MAX_INPUT:
-        send("error", loop.structured_error("guardrail_blocked", f"질문이 {MAX_INPUT:,}자를 넘습니다",
-                                            "질문을 줄여 다시 보내 주세요", trace_id, "GR-01", "L1"))
         return
 
     def on_event(e: dict) -> None:
