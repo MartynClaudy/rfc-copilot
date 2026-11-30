@@ -1,0 +1,4363 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:b50d6535-5d39-5d59-a9d6-edf03e1fc6e1",
+  "version": 1,
+  "metadata": {
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "sbom.py",
+          "group": "rfc-copilot/sdd/99_toolchain"
+        }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "bom-ref": "rfc-copilot",
+      "name": "rfc-copilot",
+      "version": "0.1.0-dev",
+      "description": "RealField Copilot(RFC) — 근거로 답하는 부동산 챗봇"
+    },
+    "properties": [
+      {
+        "name": "rfc:inventory",
+        "value": "sdd/01_planning/03_architecture/sbom_inventory.json"
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "application",
+      "bom-ref": "SVC-01",
+      "name": "공통 정합 규칙(금액·면적·지역코드·해제거래)",
+      "version": "0.1.0-dev",
+      "supplier": {
+        "name": "RFC 팀"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "a7b280b62bfe8fd5c9ca9f802e77a8ecd0ed57fe4175ac1cf6235606dd9dac77"
+        }
+      ],
+      "pedigree": {
+        "ancestors": [
+          {
+            "type": "file",
+            "name": "D:/ncentinal/산출물/rfc-collector/molit.py — normalize(해시+순번 키·해제·금액×10,000)"
+          },
+          {
+            "type": "file",
+            "name": "D:/ncentinal/산출물/rfc-collector/data/sgg_codes.csv — 시군구 269행"
+          }
+        ],
+        "notes": "이식 원천(읽기 전용). 가져온 요소만 표기한다."
+      },
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "SVC"
+        },
+        {
+          "name": "rfc:status",
+          "value": "present"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "db-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P4-S1"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "CLAUDE.md 데이터·약관 · 04_data"
+        },
+        {
+          "name": "rfc:paths",
+          "value": "services/common/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "SVC-02",
+      "name": "출처 레지스트리 ALLOWED_SOURCES·admit()",
+      "version": "0.1.0-dev",
+      "supplier": {
+        "name": "RFC 팀"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "15fd98b1577d6a87318ac0f4d39211766ae7cb2132878b6e1a528993b2761bc7"
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "SVC"
+        },
+        {
+          "name": "rfc:status",
+          "value": "present"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "data-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P1-S4"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "04_data/source_assessment.md"
+        },
+        {
+          "name": "rfc:paths",
+          "value": "services/common/sources.py"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "SVC-03",
+      "name": "수집기(실거래가·정책브리핑)",
+      "supplier": {
+        "name": "RFC 팀"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e3d0d78f87f33c5bf052069e278bc0989b14054ae67e6ed5a9d952bd2df97d0c"
+        }
+      ],
+      "pedigree": {
+        "ancestors": [
+          {
+            "type": "file",
+            "name": "D:/ncentinal/.worktrees/ea-molit/backend/app/official/molit.py — ERROR_CODES·STOP_SYNC_CODES·호스트 고정·일일 예산"
+          },
+          {
+            "type": "file",
+            "name": "C:/dev/웹크롤링에이전트/ea-intel-agent/backend/app/crawler/{policy,detail,attachments,urlnorm}.py — robots·SSRF·간격·본문 추출"
+          }
+        ],
+        "notes": "이식 원천(읽기 전용). 가져온 요소만 표기한다."
+      },
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "SVC"
+        },
+        {
+          "name": "rfc:status",
+          "value": "present"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "data-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P4-S1·S7"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "07_integration · 04_data"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RC-10"
+        },
+        {
+          "name": "rfc:paths",
+          "value": "services/ingest/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "SVC-04",
+      "name": "정형 수치 도구 deal_facts·verify_answer·응답 정책",
+      "supplier": {
+        "name": "RFC 팀"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "f7aedc716a9f8958d77cc329645eed980be6049b69468f9560b12e4b5e1d1772"
+        }
+      ],
+      "pedigree": {
+        "ancestors": [
+          {
+            "type": "file",
+            "name": "D:/ncentinal/산출물/rfc-collector/hybrid_rag.py — Fact·format_won·verify_answer·citation"
+          },
+          {
+            "type": "file",
+            "name": "D:/ncentinal/산출물/rfc-collector/molit.py — DealStore.facts"
+          }
+        ],
+        "notes": "이식 원천(읽기 전용). 가져온 요소만 표기한다."
+      },
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "SVC"
+        },
+        {
+          "name": "rfc:status",
+          "value": "present"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "db-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P4-S2·S6"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "ADR-104"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RC-05"
+        },
+        {
+          "name": "rfc:paths",
+          "value": "services/facts/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "SVC-05",
+      "name": "하이브리드 검색(카드·BM25·벡터·RRF·리랭커)",
+      "supplier": {
+        "name": "RFC 팀"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "pedigree": {
+        "ancestors": [
+          {
+            "type": "file",
+            "name": "D:/ncentinal/산출물/rfc-collector/hybrid_rag.py — RegionIndex·regional_search·meta_filter"
+          },
+          {
+            "type": "file",
+            "name": "C:/dev/RFC-chatbot/RFQ/app/services/retrieval-service/app/{rrf,search}.py — 결정적 RRF·SearchBackend"
+          }
+        ],
+        "notes": "이식 원천(읽기 전용). 가져온 요소만 표기한다."
+      },
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "SVC"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "ai-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P4-S3~S5"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "ADR-101 · ADR-105"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RC-08"
+        },
+        {
+          "name": "rfc:paths",
+          "value": "services/rag/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "SVC-06",
+      "name": "가드레일 L1~L4(GR-01~13)·구조화 에러",
+      "supplier": {
+        "name": "RFC 팀"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "pedigree": {
+        "ancestors": [
+          {
+            "type": "file",
+            "name": "C:/dev/RFC-chatbot/RFQ/app/services/agent-orchestrator/app/tools/envelope.py — 툴 결과 봉투"
+          },
+          {
+            "type": "file",
+            "name": "C:/dev/RFC-chatbot/RFQ/app/services/agent-orchestrator/app/agents/prompts.py — UNTRUSTED_GUARD·근거 없는 숫자 차단 패턴"
+          }
+        ],
+        "notes": "이식 원천(읽기 전용). 가져온 요소만 표기한다."
+      },
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "SVC"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "ai-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P5-S1"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "09_security"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RC-07"
+        },
+        {
+          "name": "rfc:paths",
+          "value": "services/guard/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "SVC-07",
+      "name": "에이전트 루프·메모리·L5 감시·L6 이관",
+      "supplier": {
+        "name": "RFC 팀"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "709c6c9ce81546b03d70a963f3b247e70b3a01997efe777ca6cc5986b56026e2"
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "SVC"
+        },
+        {
+          "name": "rfc:status",
+          "value": "present"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "ai-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P5-S2"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "01_feature/chat_feature_spec.md"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RC-03·RC-04·RC-05·RC-12"
+        },
+        {
+          "name": "rfc:paths",
+          "value": "services/agent/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "SVC-08",
+      "name": "모델 라우터",
+      "supplier": {
+        "name": "RFC 팀"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "SVC"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "ai-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P5-S3"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "ADR-102"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RC-06"
+        },
+        {
+          "name": "rfc:paths",
+          "value": "services/router/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "SVC-09",
+      "name": "chat-api·SSE",
+      "supplier": {
+        "name": "RFC 팀"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "feb68523250c79cf2ff1c7aa89a0a911ee516f5a2cf532d0b3d1b556b7115a90"
+        }
+      ],
+      "pedigree": {
+        "ancestors": [
+          {
+            "type": "file",
+            "name": "C:/dev/RFC-chatbot/RFQ/app/services/agent-orchestrator/app/graph.py — SSE 계약"
+          }
+        ],
+        "notes": "이식 원천(읽기 전용). 가져온 요소만 표기한다."
+      },
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "SVC"
+        },
+        {
+          "name": "rfc:status",
+          "value": "present"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "backend-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P5-S4"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "05_api(RIF-A01)"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RC-02"
+        },
+        {
+          "name": "rfc:paths",
+          "value": "services/api/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "SVC-10",
+      "name": "에이전트 레지스트리·수명주기",
+      "supplier": {
+        "name": "RFC 팀"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "SVC"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "ai-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P5-S5"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "01_feature/delivery_feature_spec.md"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RC-13"
+        },
+        {
+          "name": "rfc:paths",
+          "value": "services/registry/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "SVC-11",
+      "name": "지역 비교 보고서(허브앤스포크)",
+      "supplier": {
+        "name": "RFC 팀"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "SVC"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "ai-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P5-S5"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "ADR-103"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RC-14"
+        },
+        {
+          "name": "rfc:paths",
+          "value": "services/report/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "SVC-12",
+      "name": "알림 워커·구독",
+      "supplier": {
+        "name": "RFC 팀"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "SVC"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "backend-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P5-S6"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "05_api(RIF-A02)"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RC-09"
+        },
+        {
+          "name": "rfc:paths",
+          "value": "services/alert/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "SVC-13",
+      "name": "텔레메트리·감사 로그",
+      "supplier": {
+        "name": "RFC 팀"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "SVC"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "backend-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P5-S4"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "08_nonfunctional · 09_security"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RC-15"
+        },
+        {
+          "name": "rfc:paths",
+          "value": "services/telemetry/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "SVC-14",
+      "name": "Web UI(SSE 수신·취소)",
+      "supplier": {
+        "name": "RFC 팀"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "97c1d3f5fca095d934c710b5783ef18b5e828e052645634fc2af60ccd6490899"
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "SVC"
+        },
+        {
+          "name": "rfc:status",
+          "value": "present"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "backend-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P5-S4 이후"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "02_screen"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RC-01"
+        },
+        {
+          "name": "rfc:paths",
+          "value": "services/web/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "SVC-15",
+      "name": "DB 마이그레이션(up·down 쌍)",
+      "supplier": {
+        "name": "RFC 팀"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "SVC"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "db-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P4-S2"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "04_data(mart.trades)"
+        },
+        {
+          "name": "rfc:paths",
+          "value": "db/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "SVC-16",
+      "name": "services 패키지 루트",
+      "version": "0.1.0-dev",
+      "supplier": {
+        "name": "RFC 팀"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2a4bace8b5c04c23eaabcc596fa197fb747d90b0f11257ee53bbc6262ff4dfaf"
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "SVC"
+        },
+        {
+          "name": "rfc:status",
+          "value": "present"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "backend-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P0-S2"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "contract.json build"
+        },
+        {
+          "name": "rfc:paths",
+          "value": "services/__init__.py"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "SVC-90",
+      "name": "rfc-collector 옛 재시도 코드표 RETRY_CODES={01,05,23}·AMOUNT_UNIT 'E3' 주석",
+      "supplier": {
+        "name": "rfc-collector"
+      },
+      "description": "오류 22(일 한도)는 재시도가 아니라 수집 중단이다. 이식 금지.",
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "SVC"
+        },
+        {
+          "name": "rfc:status",
+          "value": "forbidden"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "data-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P4-S1"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "대조표 §4 #1 · §6"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "SVC-91",
+      "name": "RFQ 리테일 전용 의도 체계·상품 청킹·리테일 골든셋·quotes 시험 데이터",
+      "supplier": {
+        "name": "RFQ/app"
+      },
+      "description": "부동산 도메인과 무관하다. 이식 금지.",
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "SVC"
+        },
+        {
+          "name": "rfc:status",
+          "value": "forbidden"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "ai-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "—"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "대조표 §6"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "LIB-01",
+      "name": "CPython(표준 라이브러리 포함)",
+      "version": "3.12",
+      "supplier": {
+        "name": "Python Software Foundation"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "PSF-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:generic/cpython@3.12",
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "LIB"
+        },
+        {
+          "name": "rfc:status",
+          "value": "present"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "architect"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P0"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "CLAUDE.md 코드 규칙"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "LIB-02",
+      "name": "FastAPI(운영 HTTP 어댑터)",
+      "supplier": {
+        "name": "FastAPI 프로젝트"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:pypi/fastapi",
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "LIB"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "backend-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P7"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "02 P5-S4(로컬은 ThreadingHTTPServer)"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RC-02"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "LIB-03",
+      "name": "uvicorn(ASGI 서버)",
+      "supplier": {
+        "name": "Encode"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "BSD-3-Clause"
+          }
+        }
+      ],
+      "purl": "pkg:pypi/uvicorn",
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "LIB"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "backend-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P7"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "02 P5-S4"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RC-02"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "LIB-04",
+      "name": "psycopg 3(PostgreSQL 드라이버)",
+      "supplier": {
+        "name": "Psycopg 프로젝트"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "LGPL-3.0-only"
+          }
+        }
+      ],
+      "purl": "pkg:pypi/psycopg",
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "LIB"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "db-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P7"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "02 P4-S2(로컬은 sqlite3)"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RI-08"
+        },
+        {
+          "name": "rfc:license_review",
+          "value": "검토 필요 — 수정 없이 패키지 의존(동적 로드)으로만 사용. 도입 전 sec-reviewer 검토 + 컴플라이언스(사람) 승인 기록"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "LIB-05",
+      "name": "redis-py(세션·case facts 저장 어댑터)",
+      "supplier": {
+        "name": "Redis"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:pypi/redis",
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "LIB"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "ai-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P7"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "RDE-08·09"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RI-09"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "LIB-06",
+      "name": "openai(Python SDK, OpenAI 호환 클라이언트)",
+      "supplier": {
+        "name": "OpenAI"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:pypi/openai",
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "LIB"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "ai-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P5-S3·P7"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "ADR-102(Azure OpenAI MI 토큰 또는 OLLAMA_BASE_URL)"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RC-06"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "LIB-07",
+      "name": "azure-identity(관리 ID 토큰)",
+      "supplier": {
+        "name": "Microsoft"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:pypi/azure-identity",
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "LIB"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "backend-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P7"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "09_security(키 0개)"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RI-15"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "LIB-08",
+      "name": "azure-search-documents(AI Search 클라이언트)",
+      "supplier": {
+        "name": "Microsoft"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:pypi/azure-search-documents",
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "LIB"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "ai-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P7"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "ADR-101"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RI-07"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "LIB-09",
+      "name": "opentelemetry-sdk(추적·지표)",
+      "supplier": {
+        "name": "OpenTelemetry"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:pypi/opentelemetry-sdk",
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "LIB"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "backend-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P7"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "08_nonfunctional"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RC-15"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "AI-01",
+      "name": "매니지드 LLM 등급 mini·mid·large(Azure OpenAI 배포, 라우터가 등급→배포 매핑)",
+      "version": "배포 이름 미정(P7)",
+      "supplier": {
+        "name": "Microsoft Azure OpenAI"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "Azure OpenAI 서비스 약관"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "AI"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "ai-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P5-S3·P7"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "ADR-102"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RI-04·RI-05·RC-06"
+        },
+        {
+          "name": "rfc:data_egress",
+          "value": "같은 테넌트 APIM 경유. sensitive 요청은 보내지 않음(GR-18)"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "AI-02",
+      "name": "자체 호스팅 small 모델(민감 요청 전용)",
+      "version": "모델 미정",
+      "supplier": {
+        "name": "미정"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "미정 — 선정 시 확인"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "AI"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "ai-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P5-S3·P7"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "ADR-102"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RI-06"
+        },
+        {
+          "name": "rfc:data_egress",
+          "value": "없음(사설망 VM)"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "AI-03",
+      "name": "HashingEmbedder(문자 n-gram 해시, 결정적, 시험·D5 이전 기본값)",
+      "version": "hash-ngram-256",
+      "supplier": {
+        "name": "RFC 팀"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "AI"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "ai-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P4-S4"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "ADR-105"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RC-08"
+        },
+        {
+          "name": "rfc:data_egress",
+          "value": "없음"
+        },
+        {
+          "name": "rfc:paths",
+          "value": "services/rag/embedding.py"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "AI-04",
+      "name": "BGE-M3 다국어 임베딩(자체 호스팅 후보)",
+      "supplier": {
+        "name": "BAAI"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:huggingface/BAAI/bge-m3",
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "AI"
+        },
+        {
+          "name": "rfc:status",
+          "value": "decision-pending"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "ai-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P8-S2"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "ADR-105"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RC-08"
+        },
+        {
+          "name": "rfc:decision",
+          "value": "D5"
+        },
+        {
+          "name": "rfc:data_egress",
+          "value": "없음(자체 호스팅)"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "AI-05",
+      "name": "관리형 임베딩(같은 Azure 테넌트)",
+      "supplier": {
+        "name": "Microsoft Azure OpenAI"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "Azure OpenAI 서비스 약관"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "AI"
+        },
+        {
+          "name": "rfc:status",
+          "value": "decision-pending"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "ai-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P8-S2"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "ADR-105"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RI-04"
+        },
+        {
+          "name": "rfc:decision",
+          "value": "D5"
+        },
+        {
+          "name": "rfc:data_egress",
+          "value": "질의·카드 외부 전송 — D5 허가 전 비활성"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "AI-06",
+      "name": "결정적 어휘 중첩 리랭커(상위 30→8)",
+      "supplier": {
+        "name": "RFC 팀"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "AI"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "ai-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P4-S5"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "PPT 35장"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RC-08"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "AI-07",
+      "name": "교차 인코더 리랭커(2단계)",
+      "supplier": {
+        "name": "미정"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "미정 — 선정 시 확인"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "AI"
+        },
+        {
+          "name": "rfc:status",
+          "value": "decision-pending"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "ai-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "2단계"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "PPT 35장"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RC-08"
+        },
+        {
+          "name": "rfc:decision",
+          "value": "D5 이후"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "AI-08",
+      "name": "시스템 프롬프트 chat-agent@1.0.0(L0 정책)",
+      "version": "1.0.0",
+      "supplier": {
+        "name": "RFC 팀"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "AI"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "ai-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P5-S1"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "09_security(L0)"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RC-03"
+        },
+        {
+          "name": "rfc:paths",
+          "value": "prompts/chat-agent@1.0.0.md"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "AI-09",
+      "name": "라우팅 규칙 routing_rules.yaml(v3)",
+      "version": "v3",
+      "supplier": {
+        "name": "RFC 팀"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "AI"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "ai-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P5-S3"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "ADR-102 · RIF-B04"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RC-06"
+        },
+        {
+          "name": "rfc:paths",
+          "value": "services/router/routing_rules.yaml"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "AI-10",
+      "name": "에이전트 레지스트리 agents.yaml(AGT-01~09)",
+      "supplier": {
+        "name": "RFC 팀"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "AI"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "ai-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P5-S5"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "PPT 17·54장"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RC-13"
+        },
+        {
+          "name": "rfc:paths",
+          "value": "services/registry/agents.yaml"
+        }
+      ]
+    },
+    {
+      "type": "file",
+      "bom-ref": "AI-11",
+      "name": "도구 스키마 tools.schema.json(GR-08 인자 검사)",
+      "supplier": {
+        "name": "RFC 팀"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "AI"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "ai-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P5-S1"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "05_api(RIF-B)"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RC-05"
+        },
+        {
+          "name": "rfc:paths",
+          "value": "services/agent/tools.schema.json"
+        }
+      ]
+    },
+    {
+      "type": "machine-learning-model",
+      "bom-ref": "AI-90",
+      "name": "rfc-collector HashEmbedder·전수 비교 벡터 색인·2-gram 토크나이저의 운영 사용",
+      "supplier": {
+        "name": "rfc-collector"
+      },
+      "description": "시험 전용 자산이다. 운영 색인은 Azure AI Search(ko.lucene/nori)·HNSW.",
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "AI"
+        },
+        {
+          "name": "rfc:status",
+          "value": "forbidden"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "ai-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P4-S3·S4"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "ADR-101·105 · 대조표 §6"
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "DAT-01",
+      "name": "국토교통부 아파트 매매 실거래가(공공데이터포털 API)",
+      "supplier": {
+        "name": "국토교통부"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "이용허락범위 제한 없음"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DAT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "data-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P4-S1"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "D1 판정 · 07_integration"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RX-01"
+        },
+        {
+          "name": "rfc:decision",
+          "value": "D4(실키 수집 — 게이트웨이 04 HTTP_ERROR, 로컬은 픽스처)"
+        },
+        {
+          "name": "rfc:source_id",
+          "value": "molit_trade"
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "DAT-02",
+      "name": "국토교통부 아파트 전월세 실거래가(공공데이터포털 API)",
+      "supplier": {
+        "name": "국토교통부"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "이용허락범위 제한 없음"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DAT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "data-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P4-S1"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "D1 판정"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RX-01"
+        },
+        {
+          "name": "rfc:source_id",
+          "value": "molit_rent"
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "DAT-03",
+      "name": "한국부동산원 R-ONE 통계 Open API",
+      "supplier": {
+        "name": "한국부동산원"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "통계 Open API 이용 조건(인증키 승인 대기 D8)"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DAT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "decision-pending"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "data-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P4"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "PPT 27장"
+        },
+        {
+          "name": "rfc:decision",
+          "value": "D8"
+        },
+        {
+          "name": "rfc:source_id",
+          "value": "rone"
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "DAT-04",
+      "name": "정책브리핑 보도자료(공공누리 제1유형만)",
+      "supplier": {
+        "name": "문화체육관광부(정책브리핑)"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "KOGL-1(출처표시)"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DAT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "data-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P4-S7"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "04_data/source_assessment.md"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RX-02"
+        },
+        {
+          "name": "rfc:source_id",
+          "value": "korea_kr_press"
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "DAT-05",
+      "name": "시군구 코드표 sgg_codes.csv(269행)",
+      "supplier": {
+        "name": "rfc-collector data/(행정구역 코드)"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "출처·이용 조건 확인 필요(행정구역 코드 원천)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "54a0968620ebc8b76e4b6ce7f6135eb7b2050e8711273f976722aab9e2c7007c"
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DAT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "present"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "data-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P1-S1"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "00_sources/reference"
+        },
+        {
+          "name": "rfc:paths",
+          "value": "sdd/00_sources/reference/sgg_codes.csv"
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "DAT-06",
+      "name": "법정동 시군구 코드 lawd_sgg.csv(269행, sgg_codes 와 차이 0)",
+      "supplier": {
+        "name": "웹크롤링에이전트 infra/data"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "출처·이용 조건 확인 필요(행정구역 코드 원천)"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1e51d7c38d998a9474f86e9c81534e76dc02d63817a472e91239b0c0e83929d6"
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DAT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "present"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "data-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P1-S1"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "대조표 §7"
+        },
+        {
+          "name": "rfc:paths",
+          "value": "sdd/00_sources/reference/lawd_sgg.csv"
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "DAT-07",
+      "name": "서울·경기 공개 CSV 기초 자료(3,981,475건)",
+      "supplier": {
+        "name": "공개 CSV(기초자료 임포트 보고서)"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "확인 전 — 미사용"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DAT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "decision-pending"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "data-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P1-S2"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "대조표 §4 #9"
+        },
+        {
+          "name": "rfc:decision",
+          "value": "결정 로그(라이선스 확인)"
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "DAT-08",
+      "name": "법령·조항 문서(벡터 출처 확장 후보)",
+      "supplier": {
+        "name": "법령 원천(미정)"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "이용 조건 원문 확인 전"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DAT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "decision-pending"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "data-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P8-S2"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "PPT 3·33·40장"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RX-02"
+        },
+        {
+          "name": "rfc:decision",
+          "value": "벡터 출처 확장"
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "DAT-09",
+      "name": "사내 FAQ(벡터 출처 확장 후보, 비식별 승인 필요)",
+      "supplier": {
+        "name": "사내"
+      },
+      "scope": "required",
+      "licenses": [
+        {
+          "license": {
+            "name": "사내 자료 — 비식별 승인 전"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DAT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "decision-pending"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "data-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P8-S2"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "PPT 3·33·40장"
+        },
+        {
+          "name": "rfc:decision",
+          "value": "벡터 출처 확장"
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "DAT-90",
+      "name": "네이버 검색 API 결과",
+      "supplier": {
+        "name": "네이버"
+      },
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "name": "특약상 AI 입력·저장·파생물 금지"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DAT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "forbidden"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "data-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "—"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "D1 · D2"
+        },
+        {
+          "name": "rfc:source_id",
+          "value": "naver_search"
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "DAT-91",
+      "name": "네이버 부동산",
+      "supplier": {
+        "name": "네이버"
+      },
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "name": "robots·약관이 자동 수집 금지"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DAT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "forbidden"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "data-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "—"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "PPT 27장"
+        },
+        {
+          "name": "rfc:source_id",
+          "value": "naver_land"
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "DAT-92",
+      "name": "한방(공인중개사협회)",
+      "supplier": {
+        "name": "한국공인중개사협회"
+      },
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "name": "robots 전면 거부 — 서면 제휴만(D3)"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DAT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "forbidden"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "data-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "—"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "PPT 27장 · D3"
+        },
+        {
+          "name": "rfc:source_id",
+          "value": "hanbang"
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "DAT-93",
+      "name": "국토교통부 웹사이트 직접 크롤링",
+      "supplier": {
+        "name": "국토교통부"
+      },
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "name": "robots 307 반복 — 크롤러 정책상 금지"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DAT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "forbidden"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "data-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "—"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "대조표 §7"
+        },
+        {
+          "name": "rfc:source_id",
+          "value": "molit_web"
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "DAT-94",
+      "name": "부동산원 통계 웹 페이지",
+      "supplier": {
+        "name": "한국부동산원"
+      },
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "name": "/r-one/statistics/ robots Disallow"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DAT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "forbidden"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "data-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "—"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "대조표 §7"
+        },
+        {
+          "name": "rfc:source_id",
+          "value": "reb_statistics_web"
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "DAT-95",
+      "name": "금융위원회 보도자료",
+      "supplier": {
+        "name": "금융위원회"
+      },
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "name": "문서별 공공누리 유형 미표시 — 보류"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DAT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "forbidden"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "data-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "—"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "대조표 §7"
+        },
+        {
+          "name": "rfc:source_id",
+          "value": "fsc_press"
+        }
+      ]
+    },
+    {
+      "type": "data",
+      "bom-ref": "DAT-96",
+      "name": "크롤링 연습 데이터(quotes.toscrape.com)",
+      "supplier": {
+        "name": "quotes.toscrape.com"
+      },
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "name": "부동산과 무관"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DAT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "forbidden"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "data-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "—"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "대조표 §7"
+        },
+        {
+          "name": "rfc:source_id",
+          "value": "crawl_test_quotes"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "DEV-01",
+      "name": "Claude Code(CLI·Desktop)",
+      "supplier": {
+        "name": "Anthropic"
+      },
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "name": "Anthropic 상용 약관"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DEV"
+        },
+        {
+          "name": "rfc:status",
+          "value": "present"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "orchestrator"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P0"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "PPT 18·45~58장"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RX-06"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "DEV-02",
+      "name": "팀 하네스(.claude settings·hooks·agents·rules·skills · CLAUDE.md · .mcp.json)",
+      "supplier": {
+        "name": "RFC 팀(ref-project 이식)"
+      },
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "28206ec042d63bdc2cb8840d153602055695e57d03573bc3accefbdc85f5a436"
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DEV"
+        },
+        {
+          "name": "rfc:status",
+          "value": "present"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "orchestrator"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P0-S1"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "PPT 18·56장"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "H1~H5"
+        },
+        {
+          "name": "rfc:paths",
+          "value": ".claude/, CLAUDE.md, .mcp.json"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "DEV-03",
+      "name": "계약 contract.json(build·proof·deploy_dev·verify_dev)",
+      "supplier": {
+        "name": "RFC 팀"
+      },
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "6ccd46d2c824c22605fdaf379815fd1221c6d96cf7a243d86c01f12cd290b179"
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DEV"
+        },
+        {
+          "name": "rfc:status",
+          "value": "present"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "orchestrator"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P0-S2"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "PPT 22장"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "H6"
+        },
+        {
+          "name": "rfc:paths",
+          "value": ".agentic-dev/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "DEV-04",
+      "name": "proof 러너(run_proof·minitest)",
+      "supplier": {
+        "name": "RFC 팀"
+      },
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "474fe79427c30d8de756460339843de2ad05e2d4c9bb96fa11c5b5118edeaae9"
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DEV"
+        },
+        {
+          "name": "rfc:status",
+          "value": "present"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "test-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P0-S2"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "PPT 22·23장"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "H6"
+        },
+        {
+          "name": "rfc:paths",
+          "value": "proof/run_proof.py, proof/minitest.py"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "DEV-05",
+      "name": "SDD 자동화(doc_lint·trace_lint·secret_scan·comment_tool·evidence_lint·sbom)",
+      "supplier": {
+        "name": "RFC 팀"
+      },
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "9836c632435d26bc2b0df20f29ae6cb414496ac7b756884df8b369bb8e9cff96"
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DEV"
+        },
+        {
+          "name": "rfc:status",
+          "value": "present"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "orchestrator"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P0"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "99_toolchain/01_automation"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RG-01~03·07·14"
+        },
+        {
+          "name": "rfc:paths",
+          "value": "sdd/99_toolchain/01_automation/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "DEV-06",
+      "name": "시험 tests/(AC 시험 test_acN_·하네스 시험)",
+      "supplier": {
+        "name": "RFC 팀"
+      },
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "2f4ba2f19a639f34a36071cada4ac40d0ab229807c6767a482d12f22259bb03e"
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DEV"
+        },
+        {
+          "name": "rfc:status",
+          "value": "present"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "test-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P0~P6"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "10_test"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RG-04"
+        },
+        {
+          "name": "rfc:paths",
+          "value": "tests/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "DEV-07",
+      "name": "평가 하네스 evals/(골든셋·레드팀·run_eval)",
+      "supplier": {
+        "name": "RFC 팀"
+      },
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "bd2add63dd99bc79f83729d55c131689faea1bb754cf047d71c1788d31244fde"
+        }
+      ],
+      "pedigree": {
+        "ancestors": [
+          {
+            "type": "file",
+            "name": "C:/dev/RFC-chatbot/RFQ/app/eval/ — 골든셋 JSONL 스키마·gate_config 방식"
+          }
+        ],
+        "notes": "이식 원천(읽기 전용). 가져온 요소만 표기한다."
+      },
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DEV"
+        },
+        {
+          "name": "rfc:status",
+          "value": "present"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "test-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P6-S1·S2"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "RG-05·RG-06"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RC-11"
+        },
+        {
+          "name": "rfc:paths",
+          "value": "evals/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "DEV-08",
+      "name": "FakeModel(대본형 결정적 모델 스텁)",
+      "supplier": {
+        "name": "RFC 팀"
+      },
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DEV"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "ai-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P5-S2"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "CLAUDE.md 코드 규칙"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "DEV-09",
+      "name": "스모크 proof/smoke_dev.py(healthz·SSE 첫 이벤트)",
+      "supplier": {
+        "name": "RFC 팀"
+      },
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "c399ac069ba01722507e64586cd27675d1465f77563159cd7cbfcd030b2c3116"
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DEV"
+        },
+        {
+          "name": "rfc:status",
+          "value": "present"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "infra-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P7-S2"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "PPT 60장"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RG-09"
+        },
+        {
+          "name": "rfc:paths",
+          "value": "proof/smoke_dev.py"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "DEV-10",
+      "name": "GitHub · Actions 워크플로(PR 게이트·릴리스·카나리)",
+      "supplier": {
+        "name": "GitHub"
+      },
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "name": "GitHub 서비스 약관"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DEV"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "infra-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P7-S2"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "RSD-12"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RX-03·RC-16"
+        },
+        {
+          "name": "rfc:paths",
+          "value": ".github/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "DEV-11",
+      "name": "IaC infra/(main.bicep·modules·bicepparam)",
+      "supplier": {
+        "name": "RFC 팀"
+      },
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DEV"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "infra-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P7-S1"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "06_iac · RG-08"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RI-01~16"
+        },
+        {
+          "name": "rfc:paths",
+          "value": "infra/"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "DEV-12",
+      "name": "Azure CLI · Bicep · azd",
+      "supplier": {
+        "name": "Microsoft"
+      },
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DEV"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "infra-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P7"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "06_iac"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "DEV-13",
+      "name": "MCP postgres 서버(${PG_MCP_PACKAGE}, 읽기 전용 rfc_reader)",
+      "version": "패키지 미고정",
+      "supplier": {
+        "name": "커뮤니티(선정 필요)"
+      },
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "name": "선정 시 확인"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DEV"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "db-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P4-S2"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": ".mcp.json"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "DEV-14",
+      "name": "MCP realfield-docs(HTTP, 정본 문서 조회)",
+      "supplier": {
+        "name": "RFC 팀"
+      },
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DEV"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "orchestrator"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P2"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": ".mcp.json"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "DEV-15",
+      "name": "pip-audit(의존성 CVE)",
+      "supplier": {
+        "name": "PyPA"
+      },
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:pypi/pip-audit",
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DEV"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "sec-reviewer"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P6-S2"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "RG-07"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RG-07"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "DEV-16",
+      "name": "Trivy(이미지 취약점·SBOM 교차 확인)",
+      "supplier": {
+        "name": "Aqua Security"
+      },
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DEV"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "sec-reviewer"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P7-S2"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": ".claude/rules/serving.md"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RG-07"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "DEV-17",
+      "name": "Playwright(Python, 화면 캡처 검증)",
+      "supplier": {
+        "name": "Microsoft"
+      },
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "id": "Apache-2.0"
+          }
+        }
+      ],
+      "purl": "pkg:pypi/playwright",
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DEV"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "test-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P5-S4·P6"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "/capture-verify"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "DEV-18",
+      "name": "pytest(선택 — 현재는 proof/minitest 로 실행)",
+      "supplier": {
+        "name": "pytest-dev"
+      },
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "id": "MIT"
+          }
+        }
+      ],
+      "purl": "pkg:pypi/pytest",
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DEV"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "test-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P0"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "CLAUDE.md 코드 규칙"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "DEV-19",
+      "name": "Git",
+      "supplier": {
+        "name": "Git 프로젝트"
+      },
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "id": "GPL-2.0-only"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DEV"
+        },
+        {
+          "name": "rfc:status",
+          "value": "present"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "orchestrator"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P0"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "단계 시작·종료 루틴"
+        }
+      ]
+    }
+  ],
+  "services": [
+    {
+      "bom-ref": "PLT-01",
+      "provider": {
+        "name": "Microsoft Azure"
+      },
+      "name": "App Service(chat-api, 슬롯 2: prod·staging)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Microsoft Azure 서비스 약관"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "PLT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "infra-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P7-S1"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "06_iac"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RI-01"
+        }
+      ]
+    },
+    {
+      "bom-ref": "PLT-02",
+      "provider": {
+        "name": "Microsoft Azure"
+      },
+      "name": "Container Registry(관리자 끔·AcrPull)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Microsoft Azure 서비스 약관"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "PLT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "infra-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P7-S1"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "06_iac"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RI-02"
+        }
+      ]
+    },
+    {
+      "bom-ref": "PLT-03",
+      "provider": {
+        "name": "Microsoft Azure"
+      },
+      "name": "API Management(AI 게이트웨이·백엔드 풀)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Microsoft Azure 서비스 약관"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "PLT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "infra-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P7-S1"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "06_iac · RIF-C01"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RI-03"
+        }
+      ]
+    },
+    {
+      "bom-ref": "PLT-04",
+      "provider": {
+        "name": "Microsoft Azure"
+      },
+      "name": "Azure OpenAI(주 리전)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Microsoft Azure 서비스 약관"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "PLT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "infra-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P7-S1"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "06_iac"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RI-04"
+        }
+      ]
+    },
+    {
+      "bom-ref": "PLT-05",
+      "provider": {
+        "name": "Microsoft Azure"
+      },
+      "name": "Azure OpenAI(보조 리전)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Microsoft Azure 서비스 약관"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "PLT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "infra-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P7-S1"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "06_iac"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RI-05"
+        }
+      ]
+    },
+    {
+      "bom-ref": "PLT-06",
+      "provider": {
+        "name": "Microsoft Azure"
+      },
+      "name": "자체 호스팅 모델 VM",
+      "licenses": [
+        {
+          "license": {
+            "name": "Microsoft Azure 서비스 약관"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "PLT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "infra-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P7-S1"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "06_iac"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RI-06"
+        }
+      ]
+    },
+    {
+      "bom-ref": "PLT-07",
+      "provider": {
+        "name": "Microsoft Azure"
+      },
+      "name": "Azure AI Search(BM25·ko.lucene·벡터·RRF)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Microsoft Azure 서비스 약관"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "PLT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "infra-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P7-S1"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "ADR-101"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RI-07"
+        }
+      ]
+    },
+    {
+      "bom-ref": "PLT-08",
+      "provider": {
+        "name": "Microsoft Azure"
+      },
+      "name": "PostgreSQL 16(Flexible Server, Entra 인증만)",
+      "version": "16",
+      "licenses": [
+        {
+          "license": {
+            "name": "Microsoft Azure 서비스 약관"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "PLT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "infra-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P7-S1"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "04_data · 06_iac"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RI-08"
+        }
+      ]
+    },
+    {
+      "bom-ref": "PLT-09",
+      "provider": {
+        "name": "Microsoft Azure"
+      },
+      "name": "Azure Cache for Redis(세션·case facts)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Microsoft Azure 서비스 약관"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "PLT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "infra-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P7-S1"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "RDE-08·09"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RI-09"
+        }
+      ]
+    },
+    {
+      "bom-ref": "PLT-10",
+      "provider": {
+        "name": "Microsoft Azure"
+      },
+      "name": "Blob Storage(raw 보관·세션 이관)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Microsoft Azure 서비스 약관"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "PLT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "infra-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P7-S1"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "RDE-06"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RI-10"
+        }
+      ]
+    },
+    {
+      "bom-ref": "PLT-11",
+      "provider": {
+        "name": "Microsoft Azure"
+      },
+      "name": "Key Vault",
+      "licenses": [
+        {
+          "license": {
+            "name": "Microsoft Azure 서비스 약관"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "PLT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "infra-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P7-S1"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "09_security"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RI-11"
+        }
+      ]
+    },
+    {
+      "bom-ref": "PLT-12",
+      "provider": {
+        "name": "Microsoft Azure"
+      },
+      "name": "Application Insights · Log Analytics",
+      "licenses": [
+        {
+          "license": {
+            "name": "Microsoft Azure 서비스 약관"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "PLT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "infra-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P7-S1"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "05_operate"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RI-12"
+        }
+      ]
+    },
+    {
+      "bom-ref": "PLT-13",
+      "provider": {
+        "name": "Microsoft Azure"
+      },
+      "name": "VNet 10.40.0.0/16 · Private Endpoint 5 · 사설 DNS 6",
+      "licenses": [
+        {
+          "license": {
+            "name": "Microsoft Azure 서비스 약관"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "PLT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "infra-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P7-S1"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "PPT 14장"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RI-13"
+        }
+      ]
+    },
+    {
+      "bom-ref": "PLT-14",
+      "provider": {
+        "name": "Microsoft Azure"
+      },
+      "name": "Container Apps(retrieval·alert·ingest)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Microsoft Azure 서비스 약관"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "PLT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "infra-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P7-S1"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "06_iac"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RI-14"
+        }
+      ]
+    },
+    {
+      "bom-ref": "PLT-15",
+      "provider": {
+        "name": "Microsoft Azure"
+      },
+      "name": "사용자 할당 관리 ID(uami, RBAC 6개·키 0개)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Microsoft Azure 서비스 약관"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "PLT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "infra-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P7-S1"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "09_security"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RI-15"
+        }
+      ]
+    },
+    {
+      "bom-ref": "PLT-16",
+      "provider": {
+        "name": "Microsoft Azure"
+      },
+      "name": "경보·예산(RG-11 예산 80%)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Microsoft Azure 서비스 약관"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "PLT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "infra-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P7-S1"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "05_operate"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RI-16"
+        }
+      ]
+    },
+    {
+      "bom-ref": "PLT-17",
+      "provider": {
+        "name": "공공데이터포털"
+      },
+      "name": "공공데이터포털(data.go.kr) 실거래가 API 게이트웨이",
+      "licenses": [
+        {
+          "license": {
+            "name": "공공데이터포털 이용약관(일 5,000건)"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "PLT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "data-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P4-S1"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "07_integration"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RX-01"
+        }
+      ]
+    },
+    {
+      "bom-ref": "PLT-18",
+      "provider": {
+        "name": "문화체육관광부"
+      },
+      "name": "정책브리핑(www.korea.kr)",
+      "licenses": [
+        {
+          "license": {
+            "name": "robots Allow · 공공누리 문서별 표시"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "PLT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "data-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P4-S7"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "source_assessment.md"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RX-02"
+        }
+      ]
+    },
+    {
+      "bom-ref": "PLT-19",
+      "provider": {
+        "name": "한국부동산원"
+      },
+      "name": "R-ONE Open API",
+      "licenses": [
+        {
+          "license": {
+            "name": "통계 Open API 이용 조건"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "PLT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "decision-pending"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "data-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P4"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "PPT 27장"
+        },
+        {
+          "name": "rfc:decision",
+          "value": "D8"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "rfc-copilot",
+      "dependsOn": [
+        "SVC-01",
+        "SVC-02",
+        "SVC-03",
+        "SVC-04",
+        "SVC-05",
+        "SVC-06",
+        "SVC-07",
+        "SVC-08",
+        "SVC-09",
+        "SVC-10",
+        "SVC-11",
+        "SVC-12",
+        "SVC-13",
+        "SVC-14",
+        "SVC-15",
+        "SVC-16"
+      ]
+    },
+    {
+      "ref": "SVC-03",
+      "dependsOn": [
+        "SVC-01",
+        "SVC-02",
+        "DAT-01",
+        "DAT-02",
+        "DAT-04",
+        "PLT-17",
+        "PLT-18"
+      ]
+    },
+    {
+      "ref": "SVC-04",
+      "dependsOn": [
+        "SVC-01",
+        "PLT-08"
+      ]
+    },
+    {
+      "ref": "SVC-05",
+      "dependsOn": [
+        "SVC-02",
+        "AI-03",
+        "AI-06",
+        "PLT-07"
+      ]
+    },
+    {
+      "ref": "SVC-06",
+      "dependsOn": [
+        "SVC-04",
+        "AI-11"
+      ]
+    },
+    {
+      "ref": "SVC-07",
+      "dependsOn": [
+        "SVC-04",
+        "SVC-05",
+        "SVC-06",
+        "SVC-08",
+        "AI-08",
+        "AI-11",
+        "LIB-05"
+      ]
+    },
+    {
+      "ref": "SVC-08",
+      "dependsOn": [
+        "AI-01",
+        "AI-02",
+        "AI-09",
+        "LIB-06"
+      ]
+    },
+    {
+      "ref": "SVC-09",
+      "dependsOn": [
+        "SVC-06",
+        "SVC-07",
+        "SVC-13",
+        "LIB-02",
+        "LIB-03"
+      ]
+    },
+    {
+      "ref": "SVC-10",
+      "dependsOn": [
+        "AI-10"
+      ]
+    },
+    {
+      "ref": "SVC-11",
+      "dependsOn": [
+        "SVC-04",
+        "SVC-07",
+        "SVC-10"
+      ]
+    },
+    {
+      "ref": "SVC-12",
+      "dependsOn": [
+        "SVC-04",
+        "SVC-10"
+      ]
+    },
+    {
+      "ref": "SVC-13",
+      "dependsOn": [
+        "LIB-09",
+        "PLT-12"
+      ]
+    },
+    {
+      "ref": "SVC-14",
+      "dependsOn": [
+        "SVC-09"
+      ]
+    },
+    {
+      "ref": "SVC-15",
+      "dependsOn": [
+        "PLT-08"
+      ]
+    }
+  ]
+}
