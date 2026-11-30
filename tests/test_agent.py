@@ -21,7 +21,9 @@ def _tools():
 
 def test_ac34_tool_result_is_used_in_next_turn():
     events = []
-    r = loop.run_turn("개포동 30평대 요즘 매매가 알려줘", FakeModel(today=TODAY), _tools(), on_event=events.append)
+    tools = _tools()
+    model = FakeModel(today=TODAY, dong_index=tools.store.dong_index())
+    r = loop.run_turn("개포동 30평대 요즘 매매가 알려줘", model, tools, on_event=events.append)
     assert r.status == "done", (r.status, r.error)
     kinds = [e["event"] for e in events]
     assert kinds[:2] == ["tool_start", "tool_result"]

@@ -14,3 +14,22 @@ def test_ac39_sc01_capture_reviewed_and_passed():
     assert re.search(r"^## 결론\s*$\s*PASS", review, re.MULTILINE), "SC-01 결론이 PASS 가 아닙니다"
     # 화면에서 읽은 내용에 출처와 기준월이 실제로 적혀 있어야 한다
     assert "출처" in review and "기준월" in review
+
+
+def _passed(sc: str) -> str:
+    folder = ROOT / "sdd" / "04_verify" / "evidence" / sc
+    assert folder.is_dir(), f"{sc} 캡처 산출물이 없습니다"
+    assert evidence_lint.lint_scenario(folder) == []
+    review = (folder / "review.md").read_text(encoding="utf-8")
+    assert re.search(r"^## 결론\s*$\s*PASS", review, re.MULTILINE), f"{sc} 결론이 PASS 가 아닙니다"
+    return review
+
+
+def test_ac49_sc11_guide_screen_reviewed_and_passed():
+    review = _passed("SC-11")
+    assert "질문 가이드 — 구별 법정동" in review and "예시:" in review
+
+
+def test_ac51_sc12_ambiguous_dong_screen_reviewed_and_passed():
+    review = _passed("SC-12")
+    assert "은평구" in review and "강남구" in review

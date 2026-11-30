@@ -17,6 +17,9 @@
 - **AC-41** (Optional) RFC-F005 Where a request is marked sensitive, the router shall use only the self-hosted model and make 0 external fallback calls. (pending: T10 — 슬라이스 S3)
 - **AC-42** (State) RFC-F003 While a conversation continues for 20 turns, the memory shall keep 100% of identifiers, amounts and dates from case facts in the model input. (pending: T9 — 슬라이스 S5)
 - **AC-43** (Event) RFC-F014 When the budget reaches its cap, the router shall downgrade reasoning requests to the mid tier in 100% of cases. (pending: T10 — 슬라이스 S3)
+- **AC-49** (Ubiquitous) RFC-F001 The chat page shall show, below the input, a guide that lists for each district (구) with stored deals its legal-dong (법정동) names and exactly 1 example question.
+- **AC-50** (Event) RFC-F001 When the guide is built, 100% of its example questions shall return a deal_facts count of 1 or more, because the guide lists only legal dongs that have stored deals.
+- **AC-51** (Unwanted) RFC-F001 If a legal-dong name exists in 2 or more districts and the question names no district, then the chat agent shall ask which district is meant and return 0 numbers.
 
 ## Out of scope
 - 실제 LLM 품질 평가(정답도·근거성)는 P6 평가셋에서 판정

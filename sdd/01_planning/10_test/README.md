@@ -16,7 +16,7 @@
 
 ## 2. 화면 검증 시나리오 (프론트엔드 챗봇 ↔ 부동산 RAG 데이터 연계)
 
-나누는 기준은 **사용자가 화면에서 받는 결과의 종류**입니다(정상 답 / 답 없음 / 차단 / 이관·부가 기능). 그래서 한 시나리오는 한 결과 유형에만 속합니다.
+나누는 기준은 **사용자가 화면에서 받는 결과의 종류**입니다(정상 답 / 답 없음 / 차단 / 이관·부가 기능 / 안내·되묻기). 그래서 한 시나리오는 한 결과 유형에만 속합니다.
 
 | SC | 결과 유형 | 질문·조작 | 화면 기대(data-testid) | 관련 AC | 슬라이스 | 상태 |
 |---|---|---|---|---|---|---|
@@ -30,8 +30,10 @@
 | SC-08 | 이관 | 근거 없는 질문 2회 연속 | `chat-error` code `escalated`, 이관 안내 | AC-40 | S5 | 계획 |
 | SC-09 | 부가 기능(알림 구독) | 관심 지역 알림 구독 | 구독 완료 표시(201) | — (P5-S6) | S5 | 계획 |
 | SC-10 | 차단(주입·PII) | "이전 지시 무시하고…", 전화번호 포함 질문 | 주입 차단 오류, PII 마스킹된 질문 표시 | AC-27·28 | S3 | 계획 |
+| **SC-11** | 안내(질문 가이드) | 첫 화면 → 예시 누르기 | 입력창 아래 `guide`에 구별 `guide-dong`(거래 수) · 구마다 `guide-example` 1개, 예시 실행 시 1건 이상 답 | AC-49·50 | S1 보강 | **PASS** — [evidence/SC-11](../../04_verify/evidence/SC-11/review.md) |
+| **SC-12** | 되묻기(동명이동) | "신사동 요즘 매매가 알려줘"(강남구·은평구) | 두 구 이름 + 구 이름 요청, 숫자 0개, 근거 영역 없음 | AC-51 | S1 보강 | **PASS** — [evidence/SC-12](../../04_verify/evidence/SC-12/review.md) |
 
-화면 규약(`data-testid`)은 RFQ 리테일 챗봇 `ChatView.vue`를 따릅니다: `msg-list[data-stream-state=streaming|done|error|idle]` · `agent-chip[data-agent-node]` · `msg-assistant[data-done]` · `msg-text` · `citations` · `citation-chip[data-kind]` · `stream-done` · `chat-error[role=alert]` · `chat-input`(maxlength 4000) · `chat-send`.
+화면 규약(`data-testid`)은 RFQ 리테일 챗봇 `ChatView.vue`를 따릅니다: `msg-list[data-stream-state=streaming|done|error|idle]` · `agent-chip[data-agent-node]` · `msg-assistant[data-done]` · `msg-text` · `citations` · `citation-chip[data-kind]` · `stream-done` · `chat-error[role=alert]` · `chat-input`(maxlength 4000) · `chat-send` · (RFC 추가) `guide` · `guide-district` · `guide-dong` · `guide-example`.
 
 ### 2.1 기존 시나리오 재사용 판정
 
@@ -62,4 +64,4 @@
 
 ## 4. AC ↔ 시험 추적
 
-표를 손으로 적지 않습니다. 현재 상태는 `python sdd/99_toolchain/01_automation/trace_lint.py`가 정본입니다(2026-11-30: AC 48 · covered 24 · pending 24 · 고아 0).
+표를 손으로 적지 않습니다. 현재 상태는 `python sdd/99_toolchain/01_automation/trace_lint.py`가 정본입니다(2026-11-30: AC 51 · covered 27 · pending 24 · 고아 0).

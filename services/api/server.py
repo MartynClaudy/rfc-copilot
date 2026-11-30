@@ -1,6 +1,6 @@
 """chat-api 로컬 서버(RC-02) — 표준 라이브러리 HTTP 서버로 SSE 를 낸다(05_api 계약, PPT 65장).
 
-엔드포인트(슬라이스 S1): GET / (채팅 화면) · GET /v1/healthz · GET /v1/readyz · POST /v1/chat/stream
+엔드포인트(슬라이스 S1): GET / (채팅 화면) · GET /v1/healthz · GET /v1/readyz · GET /v1/guide(구별 법정동 가이드) · POST /v1/chat/stream
 SSE 순서: (tool_start tool_result)* token* (done | error). done 에 citations ≥ 1 · usage · versions.
 핸들러 로직(handle_chat)은 프레임워크와 무관한 함수로 두어, 운영 이식 때 FastAPI 어댑터만 붙인다.
 
@@ -18,7 +18,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Callable
 
-from services.agent import loop
+from services.agent import guide, loop
 from services.agent.fake_model import FakeModel
 from services.facts.store import DealStore, load_fixtures
 
@@ -84,7 +84,7 @@ def build_server(host: str = "127.0.0.1", port: int = 8787, today: dt.date | Non
         store = DealStore(":memory:")
         load_fixtures(store, FIXTURES)
     toolbox = loop.Toolbox(store=store, today=today)
-    model = FakeModel(today=today)
+    model = FakeModel(today=today, dong_index=store.dong_index())
 
     class Handler(BaseHTTPRequestHandler):
         """요청 처리기. 응답마다 X-Request-Id 를 붙인다."""
@@ -106,6 +106,8 @@ def build_server(host: str = "127.0.0.1", port: int = 8787, today: dt.date | Non
             path = self.path.split("?", 1)[0]
             if path == "/v1/healthz":
                 return self._json(200, {"status": "ok"})
+            if path == "/v1/guide":
+                return self._json(200, guide.build_guide(store, today))
             if path == "/v1/readyz":
                 return self._json(200, {"status": "ready", "trades": store.count()})
             if path in ("/", "/index.html"):

@@ -31,6 +31,15 @@
   button { padding:10px 16px; border:0; border-radius:8px; background:var(--accent); color:#fff; font:inherit; cursor:pointer; }
   button:disabled { opacity:.5; cursor:default; }
   .note { color:var(--muted); font-size:12px; }
+  .guide { margin-top:18px; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px 14px; }
+  .guide h2 { margin:0 0 2px; font-size:15px; }
+  .district { display:flex; flex-wrap:wrap; align-items:center; gap:6px; padding:8px 0; border-top:1px dashed var(--line); }
+  .district:first-child { border-top:0; }
+  .district-name { font-weight:600; min-width:96px; }
+  .dong { border:1px solid var(--line); background:#f8f9fb; color:var(--ink); border-radius:14px; padding:3px 10px; font-size:13px; cursor:pointer; }
+  .dong small { color:var(--muted); margin-left:4px; }
+  .example { flex-basis:100%; font-size:13px; color:var(--accent); background:none; border:0; padding:2px 0 0 102px; text-align:left; cursor:pointer; }
+  .example:hover, .dong:hover { text-decoration:underline; }
 </style>
 </head>
 <body>
@@ -44,6 +53,11 @@
     <input id="q" data-testid="chat-input" maxlength="4000" placeholder="예: 개포동 30평대 요즘 매매가 알려줘" autocomplete="off">
     <button id="send" data-testid="chat-send" type="submit">보내기</button>
   </form>
+  <section class="guide" data-testid="guide" aria-label="질문 가이드">
+    <h2>질문 가이드 — 구별 법정동</h2>
+    <p class="note">거래 데이터가 있는 법정동만 보여 줍니다. 법정동을 누르면 질문이 채워지고, 예시를 누르면 바로 물어봅니다.</p>
+    <div id="guide-list"></div>
+  </section>
   <p class="note">로컬 시연 서버는 시험용 가상 데이터를 씁니다(실제 거래가 아님).</p>
 </main>
 <script>
@@ -83,12 +97,15 @@ async function ask(question) {
         else if (ev === 'tool_result') { chips.appendChild(el('span', 'chip', 'tool-result', '결과: ' + data.summary)); }
         else if (ev === 'token') { text.textContent += data.text; }
         else if (ev === 'done') {
-          const cs = el('div', 'citations', 'citations'); cs.appendChild(el('div', 'note', '', '근거'));
-          for (const c of data.citations) {
-            const chip = el('div', 'citation-chip', 'citation-chip', `${c.source} · 기준월 ${c.base_month} · 조회일 ${c.fetched_at}`);
-            chip.dataset.kind = c.kind; cs.appendChild(chip);
+          if (data.citations && data.citations.length) {   // 근거가 없는 답(되묻기·안내)에는 '근거' 영역을 그리지 않는다
+            const cs = el('div', 'citations', 'citations'); cs.appendChild(el('div', 'note', '', '근거'));
+            for (const c of data.citations) {
+              const chip = el('div', 'citation-chip', 'citation-chip', `${c.source} · 기준월 ${c.base_month} · 조회일 ${c.fetched_at}`);
+              chip.dataset.kind = c.kind; cs.appendChild(chip);
+            }
+            a.appendChild(cs);
           }
-          a.appendChild(cs); a.appendChild(el('div', 'done', 'stream-done', '응답 완료'));
+          a.appendChild(el('div', 'done', 'stream-done', '응답 완료'));
           a.dataset.done = 'true'; list.dataset.streamState = 'done';
         } else if (ev === 'error') {
           const er = el('div', 'error', 'chat-error', `[${data.code}${data.rule ? ' ' + data.rule : ''}] ${data.message} — ${data.hint}`);
@@ -103,6 +120,34 @@ async function ask(question) {
 }
 
 form.addEventListener('submit', (e) => { e.preventDefault(); const q = input.value.trim(); if (q) { input.value = ''; ask(q); } });
+// 질문 가이드: 저장소에 거래가 있는 구별 법정동과, 서버가 미리 확인한 '답이 나오는' 예시 1개(AC-49·50)
+async function loadGuide() {
+  const box = document.getElementById('guide-list');
+  try {
+    const g = await (await fetch('/v1/guide')).json();
+    const names = {};
+    for (const d of g.districts) for (const x of d.dongs) names[x.name] = (names[x.name] || 0) + 1;
+    for (const d of g.districts) {
+      const row = el('div', 'district', 'guide-district'); row.dataset.lawdCd = d.lawd_cd;
+      row.appendChild(el('span', 'district-name', '', d.label));
+      for (const x of d.dongs) {
+        const b = el('button', 'dong', 'guide-dong', x.name); b.type = 'button';
+        b.appendChild(el('small', '', '', `${x.deals}건`));
+        const district = d.label.split(' ').slice(1).join(' ');
+        const prefix = names[x.name] > 1 ? district + ' ' : '';      // 동명이동이면 구 이름을 함께 채운다
+        b.onclick = () => { input.value = `${prefix}${x.name} 요즘 매매가 알려줘`; input.focus(); };
+        row.appendChild(b);
+      }
+      const ex = el('button', 'example', 'guide-example', '예시: ' + d.example); ex.type = 'button';
+      ex.onclick = () => ask(d.example);
+      row.appendChild(ex);
+      box.appendChild(row);
+    }
+    if (!g.districts.length) box.appendChild(el('p', 'note', '', '아직 거래 데이터가 없습니다.'));
+  } catch (e) { box.appendChild(el('p', 'note', '', '가이드를 불러오지 못했습니다.')); }
+}
+loadGuide();
+
 const auto = new URLSearchParams(location.search).get('q');
 if (auto) ask(auto);
 </script>

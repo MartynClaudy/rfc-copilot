@@ -75,6 +75,38 @@ class DealStore:
         """저장된 row_hash 목록(시험용, 최대 200건)."""
         return [r[0] for r in self.conn.execute("SELECT row_hash FROM trades ORDER BY row_hash LIMIT 200")]
 
+    def _paged(self, sql: str, params: dict) -> list[tuple]:
+        """SELECT 결과를 200행씩 끊어 모두 읽는다(조회 SQL 은 LIMIT ≤ 200 규칙, AC-13)."""
+        rows: list[tuple] = []
+        offset = 0
+        while True:
+            page = self.conn.execute(sql + " LIMIT 200 OFFSET :off", {**params, "off": offset}).fetchall()
+            rows += page
+            if len(page) < 200:
+                return rows
+            offset += 200
+
+    def dong_counts(self, kind: str = "trade") -> list[tuple[str, str, int]]:
+        """(시군구 코드, 법정동, 집계 대상 거래 수) 목록 — 질문 가이드·질의 분해의 법정동 원천(AC-49·50)."""
+        return self._paged("SELECT region_code, umd_nm, COUNT(*) FROM trades WHERE kind = :kind AND umd_nm <> '' "
+                           "AND is_cancelled = 0 AND land_leasehold = 0 GROUP BY region_code, umd_nm "
+                           "ORDER BY region_code, umd_nm", {"kind": kind})
+
+    def dong_index(self, kind: str = "trade") -> dict[str, list[str]]:
+        """법정동 이름 → 그 이름이 있는 시군구 코드 목록(동명이동이면 2개 이상)."""
+        index: dict[str, list[str]] = {}
+        for lawd_cd, umd, _ in self.dong_counts(kind):
+            index.setdefault(umd, []).append(lawd_cd)
+        return index
+
+    def area_buckets(self, ym_from: str, ym_to: str, kind: str = "trade") -> list[tuple[str, str, int, int]]:
+        """기간 안 (시군구, 법정동, 평형대(10평 단위), 거래 수) — 답이 나오는 예시 질문 후보를 고르는 데 쓴다."""
+        return self._paged("SELECT region_code, umd_nm, CAST(area_pyeong / 10 AS INTEGER) AS b, COUNT(*) AS n "
+                           "FROM trades WHERE kind = :kind AND deal_ym BETWEEN :ym_from AND :ym_to AND umd_nm <> '' "
+                           "AND is_cancelled = 0 AND land_leasehold = 0 GROUP BY region_code, umd_nm, b "
+                           "ORDER BY region_code, n DESC, umd_nm, b",
+                           {"kind": kind, "ym_from": ym_from, "ym_to": ym_to})
+
     @staticmethod
     def fact_queries() -> list[str]:
         """deal_facts 가 쓰는 SQL 원문 목록(값이 박혀 있지 않은지 시험으로 확인, AC-13)."""

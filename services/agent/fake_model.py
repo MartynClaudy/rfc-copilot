@@ -9,7 +9,7 @@ from __future__ import annotations
 import datetime as dt
 from dataclasses import dataclass, field
 
-from services.agent.decompose import decompose
+from services.agent.decompose import AmbiguousDong, PriceQuery, decompose
 from services.facts.policy import compose_price_answer
 
 UNSUPPORTED_TEXT = ("지금은 아파트 실거래가(시세) 질문만 답할 수 있습니다. "
@@ -39,16 +39,21 @@ class FakeModel:
 
     name = "fake-model"
 
-    def __init__(self, today: dt.date) -> None:
-        """기준일을 주입받는다(최근 3개월 계산의 결정성)."""
+    def __init__(self, today: dt.date, dong_index: dict[str, list[str]] | None = None) -> None:
+        """기준일과 법정동 색인(저장소의 실제 법정동 → 시군구 코드)을 주입받는다."""
         self.today = today
+        self.dong_index = dong_index or {}
 
     def complete(self, messages: list[dict], tools: list[dict] | None = None) -> ModelReply:
         """마지막 메시지가 도구 결과면 답을 쓰고, 사용자 질문이면 deal_facts 를 요청한다."""
         question = next(m["content"] for m in messages if m["role"] == "user")
-        q = decompose(question, self.today)
+        q = decompose(question, self.today, self.dong_index)
+        if isinstance(q, AmbiguousDong):     # 동명이동: 추측하지 않고 되묻는다(AC-51) — 숫자 0개
+            return ModelReply("end_turn", text=(
+                f"'{q.name}'은(는) {', '.join(q.district_labels)}에 모두 있습니다. "
+                f"어느 구인지 구 이름을 함께 적어 주세요. 예: '{q.district_labels[0].split(' ', 1)[-1]} {q.name} 요즘 매매가 알려줘'"))
         last = messages[-1]
-        if last["role"] == "tool" and q is not None:
+        if last["role"] == "tool" and isinstance(q, PriceQuery):
             text = compose_price_answer(last["content"], region_label=q.region_label, area_label=q.area_label,
                                         kind_label=q.kind_label, fetched=self.today)
             return ModelReply("end_turn", text=text)
