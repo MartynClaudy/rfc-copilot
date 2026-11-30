@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "defaultMode": "default",
+    "disableBypassPermissionsMode": "disable",
+    "allow": [
+      "Bash(python proof/run_proof.py)",
+      "Bash(python -m compileall *)",
+      "Bash(git status)",
+      "Bash(git diff *)",
+      "Read(./sdd/**)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(azd deploy *)",
+      "Bash(azd down *)",
+      "Bash(az group delete *)",
+      "Bash(kubectl apply *)",
+      "Bash(kubectl delete *)"
+    ],
+    "deny": [
+      "Read(./.env*)",
+      "Read(./**/.env*)",
+      "Read(./**/*.pem)",
+      "Bash(rm -rf *)",
+      "Bash(curl * | sh)",
+      "Bash(az keyvault secret show *)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          { "type": "command", "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/guard_destructive.py\"" },
+          { "type": "command", "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/pre_commit_secret_scan.py\"" }
+        ]
+      },
+      {
+        "matcher": "mcp__postgres__.*",
+        "hooks": [
+          { "type": "command", "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/guard_destructive.py\"" }
+        ]
+      }
+    ]
+  }
+}

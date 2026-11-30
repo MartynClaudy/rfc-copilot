@@ -1,0 +1,20 @@
+# 시크릿 — 절대 커밋 금지
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.pfx
+local.settings.json
+secrets.*
+.claude/settings.local.json
+
+# 생성물·캐시
+tmp/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+*.db
+*.sqlite

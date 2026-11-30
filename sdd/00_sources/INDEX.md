@@ -1,0 +1,14 @@
+# 00_sources — INDEX
+
+요구사항 원문(raw). **손대지 않는다.** 해석은 [analysis.md](analysis.md)에만 쓰고, 정제 결과는 01_planning으로 보낸다.
+
+| 원문 | 출처 | 날짜 | 라이선스·취급 |
+|---|---|---|---|
+| [ppt/RFC_발표자료_원문.md](ppt/RFC_발표자료_원문.md) | `RFQ/RFC_챗봇_발표자료_Martin Kim.pptx` 68장 텍스트·발표자 노트 기계 추출 | 2026-11-28 | 사내 자료 |
+| [rfq/부동산_하이브리드RAG_검토.md](rfq/부동산_하이브리드RAG_검토.md) | RFQ 보고서 — 출처 판정(D1 승인)·API·정규화·참조 구현 알고리즘 | 2026-11-22 | 사내 자료 |
+| [rfq/실거래가_API_수집_검증보고서.md](rfq/실거래가_API_수집_검증보고서.md) | RFQ 보고서 MOLIT-1 — 오류 코드표·호출 통제 | 2026-11 | 사내 자료 |
+| [rfq/부동산RAG_기초자료_임포트_보고서.md](rfq/부동산RAG_기초자료_임포트_보고서.md) | RFQ 보고서 SEED-1 — 기초 자료 적재·우선순위 | 2026-11 | 사내 자료 |
+| [rfq/서비스챗봇_부동산RAG_연동_정확도_검증보고서.md](rfq/서비스챗봇_부동산RAG_연동_정확도_검증보고서.md) | RFQ 보고서 — 리테일 챗봇 연동 정확도(미연동) | 2026-11 | 사내 자료 |
+| [reference/sgg_codes.csv](reference/sgg_codes.csv) | 참조 구현 `D:\ncentinal\산출물\rfc-collector\data\sgg_codes.csv` — 시군구 코드 269행 | 2026-11 | 공공 행정구역 코드(확인 필요: 원 출처 표기) |
+
+- 개발 프롬프트·PPT 대조: `C:\dev\RFC-chatbot\prompt\` (01 대조표 · 02 프롬프트 · 03 대조 결과)

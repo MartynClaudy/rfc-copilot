@@ -1,0 +1,19 @@
+{
+  "spec": {
+    "planning_paths": ["sdd/01_planning"],
+    "canonical_targets": "sdd/02_plan/canonical-targets"
+  },
+  "commands": {
+    "build": "python -m compileall -q services proof .claude/hooks sdd/99_toolchain/01_automation",
+    "proof": "python proof/run_proof.py",
+    "deploy_dev": "azd deploy --environment dev",
+    "verify_dev": "python proof/smoke_dev.py"
+  },
+  "artifacts": {
+    "proof_output": "tmp/proof-results.json"
+  },
+  "integrations": {
+    "github": { "issue_label": "agentic-dev" }
+  },
+  "notes": "AC ID(AC-n)는 sdd/01_planning 의 EARS 문장 ID와 1:1이며 저장소 전체에서 유일하다. 각 AC 행에 기능 코드 RFC-Fnnn 을 병기한다. 테스트 함수 test_acN_ 이 AC-N 으로 매핑된다. deploy_dev/verify_dev 는 Azure 리소스가 있을 때만(P7) 실행한다."
+}

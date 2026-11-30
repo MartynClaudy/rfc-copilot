@@ -1,0 +1,14 @@
+{
+  "mcpServers": {
+    "postgres": {
+      "command": "${PG_MCP_COMMAND:-npx}",
+      "args": ["-y", "${PG_MCP_PACKAGE}", "${PG_URL}"],
+      "env": { "DATABASE_URL": "${PG_URL}" }
+    },
+    "realfield-docs": {
+      "type": "http",
+      "url": "${DOCS_MCP_URL:-http://localhost:8765/mcp}",
+      "headers": { "Authorization": "Bearer ${DOCS_MCP_TOKEN}" }
+    }
+  }
+}
