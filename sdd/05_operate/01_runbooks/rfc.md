@@ -9,7 +9,7 @@
 ## Delivery State
 | 환경 | 이미지 태그 / 에이전트 버전 | 배포 시각(UTC) | 배포자 | 검증 결과 |
 |---|---|---|---|---|
-| DEV | `chat-api:5a9152a`(DEV 이미지 — 다크 테마 + R-ONE 지수 stat_facts, 가상 픽스처) · 에이전트 버전 없음(FakeModel) — 이전 `5f28149` 은 staging 슬롯(롤백용) | 2026-12-01 | 수동 배포(사람 계정 — CI 미사용, GitHub 원격 없음) | staging 스모크 + 지수 질문(stat_facts·R-ONE 출처) PASS → 스왑 → 운영 동일 PASS · 화면 SC-15·SC-17 PASS · staging·SCM 외부 403. 제외: APIM · 러너 · PostgreSQL(X11) · Redis(X10) · R-ONE 운영 키(Key Vault 미연결) |
+| DEV | `chat-api:2787a5e`(DEV 이미지 — 다크 테마 + R-ONE 지수 실데이터) · 에이전트 버전 없음(FakeModel) — 이전 `5a9152a` 는 staging 슬롯(롤백용) | 2026-12-01 | 수동 배포(사람 계정 — CI 미사용, GitHub 원격 없음) | Key Vault 참조 `RONE_API_KEY` Resolved(uami) → staging readyz live·ready(297행, 실패 0) + 지수 실값 답 PASS → 스왑 → 운영 동일 PASS · 화면 SC-17 실값 PASS · staging·SCM 외부 403. 제외: APIM · 러너 · PostgreSQL(X11) · Redis(X10). 실거래는 가상 데이터 |
 | STG | 없음 | — | — | — |
 | PROD | 없음 | — | — | — |
 
@@ -35,6 +35,14 @@ DEV 데모 배포(2026-12-01)는 아래 표준 절차가 아니라 예외 경로
 4. GitHub Environment `prod` 에 보호 규칙(필수 승인자 · 배포 브랜치 main 만)을 건다 — A4. dev·stg 도 배포 브랜치를 main 으로 제한한다.
 5. 확인: `az role assignment list --assignee "$CLIENT_ID" --all -o table` 에 역할 4개(What-If Reader · AcrPush · Website Contributor · Monitoring Reader)만 보여야 한다.
 - 이 템플릿은 역할 정의·할당을 만들므로 CI 주체가 스스로 배포할 수 없다(권한 상승 차단). 주체를 바꿀 때도 사람이 다시 배포한다.
+
+### 외부 원천 키 등록(Key Vault, 사람 승인 — 결정 X12)
+값은 IaC·저장소·명령줄에 두지 않는다. 볼트는 공용 접근이 꺼져 있어 ARM 관리 경로로 넣는다.
+1. 키를 사용자 환경변수로 등록(입력값은 명령 기록에 남지 않음): `[Environment]::SetEnvironmentVariable("RONE_API_KEY", (Read-Host "R-ONE 인증키"), "User")`
+2. `python -I -X utf8 infra/scripts/kv_put_secret.py rfc-dev-rg rone-api-key RONE_API_KEY` → `PASS … 응답에 값 포함 False · 키 앞4자****`
+3. Bicep 파라미터 `roneKeySecretName = 'rone-api-key'`(dev 기본값)로 배포 — **현재 운영 이미지 태그를 `chatApiImage` 로 지정**(안 하면 이미지가 bootstrap 으로 돌아간다)
+4. 확인: `az rest --method get --url …/sites/$WEB/config/configreferences/appsettings/RONE_API_KEY?api-version=2023-12-01` → status `Resolved`(두 슬롯) · 앱 `/v1/readyz` → `stats.mode=live`, `sync_state=ready`
+5. 키를 바꿀 때: 1~2 를 다시 하고 앱을 재시작(참조는 최신 버전을 따른다). 키가 대화·캡처에 노출됐으면 원천 포털에서 재발급부터
 
 ### 러너 등록(배포 후 1회, 사람 승인)
 결정 X8 의 러너 VM(`rfc-dev-runner-vm` 꼴, main.bicep 출력 `runnerVmName`)은 배포만으로는 러너가 아니다. 등록 토큰은 IaC·저장소에 두지 않는다.

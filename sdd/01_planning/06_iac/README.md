@@ -142,6 +142,7 @@
 | what-if | `az deployment group what-if -g <rg> --parameters infra/main.dev.bicepparam` | **사용자 승인 후**(구독 접속) |
 | 배포 | `az deployment group create …` / `azd provision` | **사용자 승인 후**, what-if 결과 검토 뒤 |
 | 배포 주체 | `az deployment group create -g <rg> --template-file infra/bootstrap/deploy-identity.bicep --parameters env=<env> githubRepo=<owner>/<repo> acrName=… webAppName=… appInsightsName=… tags=…` | **사용자 승인 후**, main 배포 뒤 환경마다 1회(Owner 또는 User Access Administrator) |
+| 외부 원천 키 | `python -I -X utf8 infra/scripts/kv_put_secret.py <rg> rone-api-key RONE_API_KEY`(ARM 관리 경로, 값 비출력) → 파라미터 `roneKeySecretName` | **사용자 승인 후**(런북 "외부 원천 키 등록") |
 | 러너 등록 | `az vm run-command create … --script @infra/runner/register-runner.sh --protected-parameters RUNNER_TOKEN=…` | **사용자 승인 후**, 배포 뒤(런북 "러너 등록") |
 
 Windows 콘솔(cp949)에서 `--stdout` 을 쓰면 한글 설명 때문에 Azure CLI 가 `UnicodeEncodeError` 로 실패합니다. `PYTHONUTF8=1` · `PYTHONIOENCODING=utf-8` 을 설정하거나 파일 출력(`--outfile`)을 씁니다.
