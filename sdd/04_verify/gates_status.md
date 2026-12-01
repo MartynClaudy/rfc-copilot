@@ -21,7 +21,7 @@
 | RG-08 | IaC — build · lint 0 · what-if Delete 0 | `az bicep build/lint` · `whatif_gate.py` | **PASS(APIM 제외)** | build exit 0 · lint 경고 0 · what-if(rfc-dev-rg, 사용자 승인) Create 53 · Delete 0 · Unsupported 6(역할 할당 — principalId 런타임 값) → `whatif_gate.py` PASS(X7 접근 제한 반영 후 2026-12-01 재실행도 PASS). APIM 은 게시자 이메일 미정으로 `enableApim=false`. 상세 `01_planning/06_iac/README.md` §8 |
 | RG-09 | verify_dev — healthz 200 · 첫 이벤트 < 2 s | `proof/smoke_dev.py` | **DEV PASS** | 2026-12-01 Azure DEV: staging 슬롯 스모크 PASS(healthz 0.087 s · 첫 이벤트 0.055 s · 종료 이벤트 1개) → 스왑 → 운영 URL 스모크 PASS(0.076 s · 0.058 s). 화면 `evidence/SC-15`. 수동 데모 배포(CI 경로 아님) |
 | RG-10 | 카나리·관찰 — 오류율 < 1% · 24 h / 5 min | `release.yml` 5분 관찰 · `ReleaseController.observe` | **판정 로직 PASS / 실제 미실행** | `tests/test_release.py`(AC-45·46) |
-| RG-11 | 비용 — 예산 80% 경보 | `infra/modules/budget.bicep` | **작성·미배포** | 금액 500 은 임시값(결정 필요), 알림 이메일 비어 있음 |
+| RG-11 | 비용 — 예산 80% 경보 | `infra/modules/budget.bicep` | **DEV 배포됨 · 경보 미발생** | 예산 리소스는 2026-12-01 DEV 에 배포(금액 500 은 임시값, 알림은 RG Owner 역할 — 이메일 비어 있음). 추정 월 고정비 296.55 USD(59%), 미배포분 포함 641.20 USD(128%) — `05_operate/02_delivery_status/dev_cost.md`. Cost Management 실측은 반영 대기(0행) |
 | RG-12 | 사람 승인 — spec · 권한 · 고위험 | GitHub Environment `prod` 보호 규칙 · 레지스트리 lint · `approve(approver)` | **부분** | 도구 권한(A2)·승격(A3)·IaC 삭제(A6)는 코드로 강제. Environment 보호 규칙(A4)은 워크플로에 작성됐으나 GitHub 저장소 미등록 |
 | RG-13 | 데이터 품질 — 실패율 ≤ 1% | 수집 격리 비율 판정 | **미구현** | 파서가 격리 행을 세지만 비율 게이트 없음 |
 | RG-14 | 추적성 · 레지스트리 — 고아 0 · 필수 6항목 | `trace_lint.py` · `sbom.py check` · `registry.lint` | **PASS** | AC 53 · covered 53 · pending 0 · 고아 0. SBOM C1~C10 PASS |
