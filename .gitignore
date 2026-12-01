@@ -21,3 +21,7 @@ venv/
 
 # PROD 빌드 산출물(주석 제거본) — 생성물
 build/
+
+# 고객 자료(RFQ)·PPT 원문 — 공개 저장소에 올리지 않는다(로컬 전용, 2026-12-01 결정)
+sdd/00_sources/rfq/
+sdd/00_sources/ppt/
