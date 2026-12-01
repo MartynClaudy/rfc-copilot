@@ -9,7 +9,7 @@
 ## Delivery State
 | 환경 | 이미지 태그 / 에이전트 버전 | 배포 시각(UTC) | 배포자 | 검증 결과 |
 |---|---|---|---|---|
-| DEV | `chat-api:5f28149`(DEV 이미지, 다크 테마) · 에이전트 버전 없음(FakeModel) — 이전 `78bdcd8` 은 staging 슬롯에 남음(롤백용) | 2026-12-01 | 수동 배포(사람 계정 — CI 미사용, GitHub 원격 없음) | staging 스모크 PASS → 스왑 → 운영 URL 스모크 PASS · 화면 SC-15 PASS(새 테마) · staging·SCM 외부 403. 제외: APIM · 러너 · PostgreSQL(X11) · Redis(X10) |
+| DEV | `chat-api:5a9152a`(DEV 이미지 — 다크 테마 + R-ONE 지수 stat_facts, 가상 픽스처) · 에이전트 버전 없음(FakeModel) — 이전 `5f28149` 은 staging 슬롯(롤백용) | 2026-12-01 | 수동 배포(사람 계정 — CI 미사용, GitHub 원격 없음) | staging 스모크 + 지수 질문(stat_facts·R-ONE 출처) PASS → 스왑 → 운영 동일 PASS · 화면 SC-15·SC-17 PASS · staging·SCM 외부 403. 제외: APIM · 러너 · PostgreSQL(X11) · Redis(X10) · R-ONE 운영 키(Key Vault 미연결) |
 | STG | 없음 | — | — | — |
 | PROD | 없음 | — | — | — |
 
