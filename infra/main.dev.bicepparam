@@ -20,6 +20,14 @@ param runnerVmSize = 'Standard_B2s'
 param runnerSshPublicKey = ''
 
 // PostgreSQL Entra 관리자 — 비워 두면 만들지 않는다(배포 후 승인 절차로 Entra 그룹 지정)
+// 이 구독의 koreacentral 에서 Standard_B2s 가 SkuNotAvailable(2026-12-01 배포 실패) → dev 는 B1ms
+param pgSkuName = 'Standard_B1ms'
+// 결정 X11: B2s·B1ms 모두 SkuNotAvailable(구독·리전 용량 제한 추정). 리전 접근 해결 전까지 dev 는 끈다(앱은 아직 PostgreSQL 미사용)
+param enablePostgres = false
+
+// 결정 X10: 이 구독은 Azure Cache for Redis 신규 생성 불가(서비스 종료). Managed Redis 전환 전까지 dev 는 끈다(앱은 아직 Redis 미사용)
+param enableRedis = false
+
 param pgEntraAdminObjectId = ''
 param pgEntraAdminName = ''
 

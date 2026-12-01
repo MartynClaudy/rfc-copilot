@@ -101,3 +101,15 @@ def test_release_whatif_uses_read_level_validation():
     w = rel[rel.index("az deployment group what-if"):rel.index("whatif_gate.py")]
     assert "--validation-level ProviderNoRbac" in w
     assert "AZURE_CLIENT_ID(infra/bootstrap/deploy-identity.bicep" in rel
+
+
+def test_optional_data_services_default_on_and_dev_off():
+    """결정 X10·X11: PostgreSQL·Redis 는 기본 생성(운영 정본), dev 데모 파라미터만 끈다 — 끈 채로 정본이 바뀌지 않게."""
+    main = _b("main.bicep")
+    assert "param enablePostgres bool = true" in main and "param enableRedis bool = true" in main
+    dev = _b("main.dev.bicepparam")
+    assert "param enablePostgres = false" in dev and "param enableRedis = false" in dev
+    data = _b("modules/data.bicep")
+    for res in ("resource pg ", "resource redis ", "resource redisAccess ", "module redisPe "):
+        head = data[data.index(res):data.index("{", data.index(res))]
+        assert "if (enable" in head, res

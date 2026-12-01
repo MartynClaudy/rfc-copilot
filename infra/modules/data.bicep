@@ -45,6 +45,12 @@ param pgEntraAdminType string
 @description('snet-pg 서브넷 ID')
 param pgSubnetId string
 
+@description('PostgreSQL 생성 여부 — 이 구독의 koreacentral 에서 Flexible Server 가 SkuNotAvailable(B2s·B1ms, 2026-12-01). 결정 X11 대기')
+param enablePostgres bool
+
+@description('Redis 생성 여부 — 이 구독은 Azure Cache for Redis 신규 생성이 막혀 있다(서비스 종료). Azure Managed Redis 전환은 결정 X10 대기')
+param enableRedis bool
+
 @description('Redis 이름(전역 고유)')
 param redisName string
 
@@ -79,7 +85,7 @@ var storageBlobDataReaderRoleId = '2a2b9908-6ea1-4ae2-8e65-a410df84e7d1'
 // ── RI-08 PostgreSQL Flexible Server 16 ─────────────────────────────
 // 참고: 서브넷 위임(VNet 주입) 방식은 사설 DNS 영역 이름이 '.postgres.database.azure.com' 으로 끝나야 한다.
 // PPT 정본의 privatelink.postgres.database.azure.com 을 쓰며, what-if 단계에서 수락 여부를 확인한다(결정 대기 아님, 검증 항목).
-resource pg 'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01' = {
+resource pg 'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01' = if (enablePostgres) {
   name: pgServerName
   location: location
   tags: tags
@@ -114,7 +120,7 @@ resource pg 'Microsoft.DBforPostgreSQL/flexibleServers@2024-08-01' = {
 }
 
 // Entra 관리자(선택) — 개체 ID 가 주어질 때만. 앱 uami 는 관리자로 두지 않는다(최소 권한, rfc_reader 로만 접속).
-resource pgAdmin 'Microsoft.DBforPostgreSQL/flexibleServers/administrators@2024-08-01' = if (!empty(pgEntraAdminObjectId)) {
+resource pgAdmin 'Microsoft.DBforPostgreSQL/flexibleServers/administrators@2024-08-01' = if (enablePostgres && !empty(pgEntraAdminObjectId)) {
   parent: pg
   name: empty(pgEntraAdminObjectId) ? 'unset' : pgEntraAdminObjectId
   properties: {
@@ -125,7 +131,7 @@ resource pgAdmin 'Microsoft.DBforPostgreSQL/flexibleServers/administrators@2024-
 }
 
 // ── RI-09 Redis(세션 저장) ─────────────────────────────────────────
-resource redis 'Microsoft.Cache/redis@2024-03-01' = {
+resource redis 'Microsoft.Cache/redis@2024-03-01' = if (enableRedis) {
   name: redisName
   location: location
   tags: tags
@@ -147,7 +153,7 @@ resource redis 'Microsoft.Cache/redis@2024-03-01' = {
 }
 
 // Redis 데이터 접근 정책(데이터 평면, Azure RBAC 와 별개) — 세션 읽기·쓰기가 필요해 Data Contributor
-resource redisAccess 'Microsoft.Cache/redis/accessPolicyAssignments@2024-03-01' = {
+resource redisAccess 'Microsoft.Cache/redis/accessPolicyAssignments@2024-03-01' = if (enableRedis) {
   parent: redis
   name: 'uami-data-contributor'
   properties: {
@@ -157,7 +163,7 @@ resource redisAccess 'Microsoft.Cache/redis/accessPolicyAssignments@2024-03-01' 
   }
 }
 
-module redisPe 'private-endpoint.bicep' = {
+module redisPe 'private-endpoint.bicep' = if (enableRedis) {
   name: 'pe-redis'
   params: {
     location: location
@@ -246,6 +252,6 @@ resource blobReader 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   }
 }
 
-output pgFqdn string = pg.properties.fullyQualifiedDomainName
-output redisHostName string = redis.properties.hostName
+output pgFqdn string = enablePostgres ? pg!.properties.fullyQualifiedDomainName : ''
+output redisHostName string = enableRedis ? redis!.properties.hostName : ''
 output blobEndpoint string = st.properties.primaryEndpoints.blob

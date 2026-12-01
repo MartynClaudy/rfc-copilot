@@ -70,6 +70,9 @@ param runnerVmSize string = 'Standard_B2s'
 param runnerSshPublicKey string = ''
 
 // ── 데이터 ─────────────────────────────────────────────────────────
+@description('PostgreSQL 생성 여부(결정 X11 — koreacentral SkuNotAvailable, 리전 접근 대기)')
+param enablePostgres bool = true
+
 @description('PostgreSQL SKU 이름')
 param pgSkuName string = 'Standard_B2s'
 
@@ -97,6 +100,9 @@ param pgEntraAdminName string = ''
   'ServicePrincipal'
 ])
 param pgEntraAdminType string = 'Group'
+
+@description('Redis 생성 여부(결정 X10 — Azure Cache for Redis 신규 생성 불가, Managed Redis 전환 대기)')
+param enableRedis bool = true
 
 @description('Redis SKU(Standard 이상)')
 @allowed([
@@ -247,6 +253,8 @@ module data 'modules/data.bicep' = {
     pgEntraAdminName: pgEntraAdminName
     pgEntraAdminType: pgEntraAdminType
     pgSubnetId: network.outputs.pgSubnetId
+    enablePostgres: enablePostgres
+    enableRedis: enableRedis
     redisName: names.redis
     redisSkuName: redisSkuName
     redisCapacity: redisCapacity

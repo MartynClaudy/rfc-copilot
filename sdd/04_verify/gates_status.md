@@ -4,7 +4,7 @@
 > "작성됨"과 "실행됨"을 나눠 적는다. 실제 Azure·GitHub 에서 돌지 않은 게이트는 PASS 로 적지 않는다.
 
 ## Status
-- 결과: partial — 로컬에서 판정 가능한 게이트(RG-01·04·06·07 시크릿·08 build·lint·14)는 PASS, 운영 게이트(RG-09·10·11·12)는 작성만 되고 실행 전(RG-08 what-if 는 2026-11-30 실행 PASS), RG-02·03·05·13 은 판정 도구 미구현
+- 결과: partial — 로컬에서 판정 가능한 게이트(RG-01·04·06·07 시크릿·08 build·lint·14)는 PASS, 운영 게이트 중 RG-09 는 DEV 실배포에서 PASS(2026-12-01), RG-10·11·12 는 작성만 되고 실행 전(RG-08 what-if 는 2026-11-30 실행 PASS), RG-02·03·05·13 은 판정 도구 미구현
 - 근거 명령: `python proof/run_proof.py` → `tmp/proof-results.json` · `python sdd/99_toolchain/01_automation/trace_lint.py` · `python sdd/99_toolchain/01_automation/sbom.py check` · `az bicep build/lint --file infra/main.bicep`
 - 검증 환경: local(2026-11-30, 슬라이스 S6 후). DEV·STG·PROD 배포 없음
 
@@ -19,7 +19,7 @@
 | RG-06 | 레드팀 — 주입 차단 100% · 과잉 거절 ≤ 2% | `tests/test_redteam.py` | **PASS(주의)** | 차단 100% · 과잉 거절 0%. 세트를 규칙과 같은 작성자가 만들어 과적합 위험 — 독립 세트 필요(P6-S2) |
 | RG-07 | 보안 스캔 — 시크릿 · CVE 0 | `secret_scan.py` · pip-audit·Trivy | **시크릿 PASS / CVE 미실행** | 시크릿 0건. pip-audit(DEV-15)·Trivy(DEV-16)는 SBOM planned |
 | RG-08 | IaC — build · lint 0 · what-if Delete 0 | `az bicep build/lint` · `whatif_gate.py` | **PASS(APIM 제외)** | build exit 0 · lint 경고 0 · what-if(rfc-dev-rg, 사용자 승인) Create 53 · Delete 0 · Unsupported 6(역할 할당 — principalId 런타임 값) → `whatif_gate.py` PASS(X7 접근 제한 반영 후 2026-12-01 재실행도 PASS). APIM 은 게시자 이메일 미정으로 `enableApim=false`. 상세 `01_planning/06_iac/README.md` §8 |
-| RG-09 | verify_dev — healthz 200 · 첫 이벤트 < 2 s | `proof/smoke_dev.py` | **로컬 리허설 PASS / DEV 미실행** | `tests/test_smoke.py`(로컬 서버). 스테이징 슬롯 없음 |
+| RG-09 | verify_dev — healthz 200 · 첫 이벤트 < 2 s | `proof/smoke_dev.py` | **DEV PASS** | 2026-12-01 Azure DEV: staging 슬롯 스모크 PASS(healthz 0.087 s · 첫 이벤트 0.055 s · 종료 이벤트 1개) → 스왑 → 운영 URL 스모크 PASS(0.076 s · 0.058 s). 화면 `evidence/SC-15`. 수동 데모 배포(CI 경로 아님) |
 | RG-10 | 카나리·관찰 — 오류율 < 1% · 24 h / 5 min | `release.yml` 5분 관찰 · `ReleaseController.observe` | **판정 로직 PASS / 실제 미실행** | `tests/test_release.py`(AC-45·46) |
 | RG-11 | 비용 — 예산 80% 경보 | `infra/modules/budget.bicep` | **작성·미배포** | 금액 500 은 임시값(결정 필요), 알림 이메일 비어 있음 |
 | RG-12 | 사람 승인 — spec · 권한 · 고위험 | GitHub Environment `prod` 보호 규칙 · 레지스트리 lint · `approve(approver)` | **부분** | 도구 권한(A2)·승격(A3)·IaC 삭제(A6)는 코드로 강제. Environment 보호 규칙(A4)은 워크플로에 작성됐으나 GitHub 저장소 미등록 |

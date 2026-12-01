@@ -172,4 +172,10 @@ Windows 콘솔(cp949)에서 `--stdout` 을 쓰면 한글 설명 때문에 Azure 
 
 - X9 반영 후(2026-12-01): main what-if 를 CI 와 같은 `--validation-level ProviderNoRbac` 로 실행 → Create 62 · Delete 0 · Unsupported 6, 기본 검증과 같은 결과 → PASS. `infra/bootstrap/deploy-identity.bicep` what-if(env=dev, 저장소·리소스 이름은 자리표시값) → `Succeeded` · Create 7(관리 ID 1 · 연합 자격 증명 1 · 사용자 지정 역할 1 · 역할 할당 4). 대상 리소스가 아직 없어도 미리보기는 통과하므로, 실제 배포는 main 배포 뒤에만 한다.
 
-미실행: provision(사용자 승인 대상) · 배포 주체 생성(bootstrap) · GitHub Environment·변수 등록 · 러너 등록 · APIM 포함 what-if(게시자 이메일 결정 후).
+### DEV 배포(2026-12-01, 사용자 승인 — 외부 접속 데모)
+- 1차·2차 실패: `data` 모듈 — PostgreSQL B2s·B1ms `SkuNotAvailable`(X11), Redis `BadRequest`(Azure Cache for Redis 신규 생성 불가 — X10). 나머지 모듈은 성공.
+- 3차 성공: `enableApim=false enableRunner=false` + dev 파라미터 `enablePostgres=false` · `enableRedis=false`. 출력 웹 앱 `rfc-dev-app-chatapi-<suffix>` · ACR `rfcdevacr<suffix>`.
+- 이미지: 로컬 Docker 빌드 → ACR 을 현재 공인 IP /32 로 몇 분만 열고 푸시 → `publicNetworkAccess Disabled` · IP 규칙 0 복구 확인(X8 일회성 예외). App Service 는 PE 로 관리 ID pull 성공.
+- 확인: staging 스모크 PASS → 스왑 → 운영 URL 스모크 PASS, staging·SCM 외부 403, 화면 `04_verify/evidence/SC-15`.
+
+미실행: 배포 주체 생성(bootstrap) · GitHub Environment·변수 등록 · 러너 등록 · APIM 포함 what-if(게시자 이메일 결정 후).

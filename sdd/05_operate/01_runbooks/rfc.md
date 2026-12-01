@@ -9,11 +9,13 @@
 ## Delivery State
 | 환경 | 이미지 태그 / 에이전트 버전 | 배포 시각(UTC) | 배포자 | 검증 결과 |
 |---|---|---|---|---|
-| DEV | 없음(배포 전) | — | — | 로컬 스모크 리허설만 PASS(`tests/test_smoke.py`) |
+| DEV | `chat-api:78bdcd8`(DEV 이미지, 주석 포함) · 에이전트 버전 없음(FakeModel) | 2026-12-01 | 수동 데모 배포(사람 계정 — CI 미사용, GitHub 원격 없음) | staging 스모크 PASS → 스왑 → 운영 URL 스모크 PASS · 화면 SC-15 PASS · staging·SCM 외부 403. 제외: APIM · 러너 · PostgreSQL(X11) · Redis(X10) |
 | STG | 없음 | — | — | — |
 | PROD | 없음 | — | — | — |
 
 에이전트 버전: 레지스트리(`services/registry/agents.yaml`) AGT-01~09 모두 `eval.status = draft` → 릴리스 컨트롤러가 배포 0건으로 막는다(AC-45). 평가 하네스(P6) 결과로 approved 가 되기 전에는 어떤 버전도 운영에 올라가지 않는다.
+
+DEV 데모 배포(2026-12-01)는 아래 표준 절차가 아니라 예외 경로로 했다: GitHub 원격·러너·OIDC 주체가 없어 사람 계정으로 로컬 Docker 빌드 → ACR 을 현재 공인 IP /32 로만 몇 분 열어 푸시 → 즉시 `publicNetworkAccess Disabled`·IP 규칙 0 으로 복구(결정 X8 의 일회성 예외, 사용자 승인). 다음 배포부터는 표준 절차를 쓴다.
 
 ## Deployment Procedure
 1. **main 병합**: PR 게이트(`.github/workflows/pr-gates.yml`) 전부 통과(RG-01·04·06·07·08 build·lint·14, 주석·증거·PROD 빌드).
