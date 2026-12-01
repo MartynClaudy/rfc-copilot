@@ -35,6 +35,7 @@
 | X9 | CI 배포 주체(OIDC) | RTB-6 OIDC 연합 · 키 없음 · 환경 보호 | 기본 what-if 는 실제 배포와 같은 권한 필요(Learn), CLI 2.76+ `ProviderNoRbac` 는 읽기 권한만 확인 | 환경별 사용자 할당 관리 ID + environment 단위 연합 자격 증명 1개, CI 는 앱 릴리스만(what-if 전용 사용자 지정 역할 · AcrPush · Website Contributor · Monitoring Reader, 리소스 단위). 인프라 배포는 사람. 배포 주체 템플릿은 사람이 main 뒤 배포. 기각: Entra 앱 등록 1개(Entra 권한 필요·환경 간 권한 집중), 인프라 배포까지 CI(Contributor + 역할 할당 권한) | **decided** 2026-12-01(사용자 승인) |
 | X10 | 세션 저장소 Redis | RI-09 Azure Cache for Redis Standard + PE | 2026-12-01 DEV 배포에서 "Azure Cache for Redis is retiring, create Azure Managed Redis instance instead"(BadRequest) — 이 구독은 신규 생성 불가 | Bicep `enableRedis`(기본 true), dev 는 false. 앱은 아직 Redis 미사용(메모리 세션). Azure Managed Redis(redisEnterprise · 사설 DNS · Entra 접근 정책) 전환 설계는 열린 결정 | **open**(데모용 dev 끔은 2026-12-01 사용자 승인) |
 | X11 | 정형 저장소 PostgreSQL 리전 | RI-08 PostgreSQL 16 Flexible(B2s) · koreacentral | B2s·B1ms 모두 `SkuNotAvailable`. 리전 capability·할당량(BS 계열 1/8)은 정상 → 구독·리전 용량 제한 추정 | Bicep `enablePostgres`(기본 true), dev 는 false. 앱은 아직 PostgreSQL 미사용(컨테이너 안 sqlite 가상 데이터). Azure 지원 리전 접근 요청 또는 다른 리전·SKU 는 열린 결정 | **open**(데모용 dev 끔은 2026-12-01 사용자 승인) |
+| X12 | R-ONE 지수의 답변 경로(stat_facts) | PPT 25장 R-ONE 통계 요약 · ADR-104 숫자 경로 분리 | 2026-12-01 키로 `A_2024_00045` 실조회(강남구 2026-10 = 96.73) | 지수도 숫자라 정형 표 `stat_facts` + 도구 `stat_facts` 로만 답한다(문서 카드는 설명용). 기본안: 첫 통계표 매매가격지수_아파트 · 전국·서울·서울 25개 구 · 일 1,000회 · 출처 "한국부동산원 R-ONE" · 약관 확인 전 DEV 만 — `01_feature/stats_feature_spec.md`(AC-54~63) · `04_data/stat_facts_contract.md` | **open**(설계 초안 승인 대기) |
 
 ## 열린 결정이 막는 일
 

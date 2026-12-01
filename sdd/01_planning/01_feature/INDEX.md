@@ -10,5 +10,6 @@
 | [guard_feature_spec.md](guard_feature_spec.md) | 가드레일·구조화 에러 | AC-26~31 |
 | [chat_feature_spec.md](chat_feature_spec.md) | 대화 런타임·chat-api·화면 | AC-32~43 |
 | [delivery_feature_spec.md](delivery_feature_spec.md) | 레지스트리·릴리스·보고서·PROD 빌드 | AC-44~48 |
+| [stats_feature_spec.md](stats_feature_spec.md) | R-ONE 아파트 가격 지수 정형 조회·답변(초안, 결정 X12 승인 대기) | AC-54~63(pending) |
 
 EARS lint: `python sdd/99_toolchain/01_automation/doc_lint.py ears sdd/01_planning/01_feature/*_feature_spec.md --min 40 --all-patterns`
