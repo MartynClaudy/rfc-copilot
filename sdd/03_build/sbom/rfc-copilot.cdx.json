@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:1d01e185-8701-5eaa-ba50-5b1f9b6cb542",
+  "serialNumber": "urn:uuid:83e33fdf-59ed-5823-8822-ce42ee07ed2b",
   "version": 1,
   "metadata": {
     "tools": {
@@ -47,7 +47,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "a7b280b62bfe8fd5c9ca9f802e77a8ecd0ed57fe4175ac1cf6235606dd9dac77"
+          "content": "f77b8403e52c64cd5e8a6eb1c4889b046b5677141c26ef2b79951f5972316483"
         }
       ],
       "pedigree": {
@@ -109,7 +109,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "15fd98b1577d6a87318ac0f4d39211766ae7cb2132878b6e1a528993b2761bc7"
+          "content": "d49c1e272e23cdb279fec9daba8d43857ad1b4f03a2d74773b59debb1f71f386"
         }
       ],
       "properties": [
@@ -157,7 +157,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "3a4ee7d2b78d986dbfb7375ff5536f839a9b35bf593f99f78f3ff2e407f955bc"
+          "content": "59be0bc62b6e0f26733a9a7f426470b65f491e3b447f200717fcff23628f194a"
         }
       ],
       "pedigree": {
@@ -222,7 +222,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "4b888649489c3d51e1b9832d674efcce6ed974555a012a604545c76240fcc33a"
+          "content": "45e94e985c4a751d2d67f9db95ab9eb67f8da39f7a92e7c93a00ec19ed183921"
         }
       ],
       "pedigree": {
@@ -287,7 +287,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "2ebfb356e36d3cf65648b751da2cbf1e0e23b926a2be7f3609104d76fc02a354"
+          "content": "13204eb59a1e0bce7a9ce8cb38aaa6a679ed36397c97f55fee663a278022f931"
         }
       ],
       "pedigree": {
@@ -417,7 +417,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "604be2fabf093b7b3724f692f23abf6d5810671be48a69a68ab2ddae59731b3f"
+          "content": "2cb8749882d17bc639a38335ae0da275758895433558bba9dfb9102f01d4d480"
         }
       ],
       "properties": [
@@ -521,7 +521,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "7dc0039cdc988cd9b27956b74549b7cb1062704f1573cfeaa6f3e16d94b26d5b"
+          "content": "6b7afb44cac8f37069bdd2b1d0a3d2b220ae2e6a650448aa4f554fc3fa1e96b7"
         }
       ],
       "pedigree": {
@@ -1849,7 +1849,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "b6bc07397852516cfb01dbfbf62aa798f56a95caaf55ab105470c9c2019d6427"
+          "content": "bd5e45f3821a503ad04a71249f14c6b350f05a3d8be613bb1985ae9b2b28a977"
         }
       ],
       "properties": [
@@ -1901,7 +1901,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "b104d10ad0c52caa6b6333ac14ba64ae90e6e3a5e78e80a3fca36070034f7a18"
+          "content": "2fa0e6d182d86caa27e138df2575b99ec72f6e1237bf8cecb1f64fe6ffd95e0e"
         }
       ],
       "properties": [
@@ -2081,7 +2081,7 @@
       "licenses": [
         {
           "license": {
-            "name": "통계 Open API 이용 조건(인증키 승인 대기 D8)"
+            "name": "통계 Open API 이용 조건(출처 표시 '한국부동산원 R-ONE', 약관 원문 확인 전 DEV 만 — 결정 X12)"
           }
         }
       ],
@@ -2092,7 +2092,7 @@
         },
         {
           "name": "rfc:status",
-          "value": "decision-pending"
+          "value": "present"
         },
         {
           "name": "rfc:owner",
@@ -2950,7 +2950,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "b972353528f2e57b75a7d94c6584465805157b3226ba3248c2edb418138d6211"
+          "content": "d4a4441941566cc096840149496c68b2b92c18b1495cb997227067d37ba8c6bb"
         }
       ],
       "properties": [
@@ -3002,7 +3002,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "f3c4b992bd6d1364b0ed4510f5610df20698dec075cc612ba7409d8b9852f930"
+          "content": "697f19c933215326e77c653ddcd4718f42fbbbcc16c944664274b87c2ebfa068"
         }
       ],
       "pedigree": {
@@ -4482,7 +4482,7 @@
         },
         {
           "name": "rfc:status",
-          "value": "decision-pending"
+          "value": "present"
         },
         {
           "name": "rfc:owner",
@@ -4494,7 +4494,7 @@
         },
         {
           "name": "rfc:sdd_ref",
-          "value": "PPT 27장"
+          "value": "07_integration §2.1 · stats_feature_spec(X12)"
         },
         {
           "name": "rfc:decision",

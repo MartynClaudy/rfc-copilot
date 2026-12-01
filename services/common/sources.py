@@ -48,7 +48,7 @@ ALLOWED_SOURCES: dict[str, SourceSpec] = {
         doc_types=("rent",)),
     "rone": SourceSpec(
         "rone", "한국부동산원 R-ONE 통계 Open API",
-        license="통계 Open API 이용 조건(인증키 승인 대기 D8)", evidence="D1 판정 · PPT 27장",
+        license="통계 Open API 이용 조건(출처 표시 '한국부동산원 R-ONE', 약관 원문 확인 전 DEV 만 — 결정 X12)", evidence="D1 판정 · PPT 27장 · 실호출 검증 2026-12-01",
         doc_types=("stat",)),
     "korea_kr_press": SourceSpec(
         "korea_kr_press", "정책브리핑 보도자료(공공누리 제1유형만)",

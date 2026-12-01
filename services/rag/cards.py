@@ -56,3 +56,18 @@ def cards_from_store(store, fetched: dt.date, regions: RegionIndex | None = None
                           doc_type="trade", region_code=code, complex_name=apt, period=ym,
                           fetched_at=fetched.isoformat(), license="이용허락범위 제한 없음"))
     return cards
+
+
+def cards_from_stats(stats, fetched: dt.date) -> list[Card]:
+    """R-ONE 지수 카드(지역·기간 안내) — 숫자 값은 넣지 않는다. 지수 숫자는 stat_facts 로만 답한다(ADR-104, 결정 X12)."""
+    from services.ingest.rone import STAT_TABLES
+    cards = []
+    for stat_key, code, fullnm, first, last in stats.card_rows():
+        label = STAT_TABLES[stat_key]["label"]
+        where = fullnm.split(">")[0] + (" " + fullnm.split(">")[-1] if ">" in fullnm else "")
+        text = (f"{where} {label}(한국부동산원 R-ONE) 월간 지수가 {int(first[:4])}년 {int(first[4:])}월부터 "
+                f"{int(last[:4])}년 {int(last[4:])}월까지 있습니다. 지수 값과 전월 대비 변동은 지수 조회(stat_facts)로 답합니다.")
+        cards.append(Card(card_id=f"stat:{stat_key}:{code}:{last}", text=text, source="rone", doc_type="stat",
+                          region_code=code if code and len(code) == 5 else "", period=last,
+                          fetched_at=fetched.isoformat(), license="R-ONE 통계 Open API(출처 표시)"))
+    return cards

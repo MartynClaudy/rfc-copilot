@@ -13,14 +13,12 @@ from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 
+from services.common.regions import SIDO_SHORT  # 시도 약칭표는 정합 규칙 한 곳(services/common)에만
 from services.common.units import PYEONG_M2
 
 ROOT = Path(__file__).resolve().parents[2]
 LAWD_CSV = ROOT / "sdd" / "00_sources" / "reference" / "lawd_sgg.csv"
 PRICE_WORDS = re.compile(r"매매가|시세|가격|실거래|얼마")
-SIDO_SHORT = {"서울특별시": "서울", "부산광역시": "부산", "대구광역시": "대구", "인천광역시": "인천",
-              "광주광역시": "광주", "대전광역시": "대전", "울산광역시": "울산", "세종특별자치시": "세종",
-              "경기도": "경기"}
 
 
 @dataclass
@@ -141,3 +139,44 @@ def decompose_many(question: str, today: dt.date, dong_index: dict[str, list[str
         else:
             out.append(AmbiguousDong(umd, [district_label(cd) for cd in sorted(candidates)]))
     return out
+
+
+STAT_WORDS = re.compile(r"지수|동향|추세|추이|올랐|내렸|상승|하락|변동")
+
+
+@dataclass
+class StatQuery:
+    """분해된 지수 질의(stats_feature_spec AC-59). region_code 는 5자리 시군구·시도 2자리·'nation'."""
+
+    region_code: str
+    region_label: str
+    ym_from: str
+    ym_to: str
+    stat_key: str = "apt_trade_index"
+
+    def args(self) -> dict:
+        """stat_facts 호출 인자."""
+        return {"region_code": self.region_code, "stat_key": self.stat_key, "ym_from": self.ym_from, "ym_to": self.ym_to}
+
+
+def decompose_stat(question: str, today: dt.date) -> StatQuery | None:
+    """지수·추세 질문이면 StatQuery. 시군구 이름이 하나로 정해지면 시군구, 시도만 있으면 시도, '전국'이면 전국.
+    동명 시군구(예: 중구)인데 시도가 없으면 추측하지 않고 None. 기간은 최근 6개월."""
+    if not STAT_WORDS.search(question):
+        return None
+    ym_from, ym_to = _months_back(today, 6)
+    sido_named = [full for full, short in SIDO_SHORT.items() if short in question or full in question]
+    matched = {sgg for _, sgg in sgg_table().values() if sgg in question}
+    matched = {n for n in matched if not any(n != m and n in m for m in matched)}   # '강남구' 안의 '남구' 같은 부분 일치 제거
+    hits = [cd for cd, (sido, sgg) in sgg_table().items()
+            if sgg in matched and (not sido_named or sido in sido_named)]
+    if len(hits) == 1:
+        return StatQuery(hits[0], district_label(hits[0]), ym_from, ym_to)
+    if len(hits) > 1:
+        return None
+    if len(sido_named) == 1:
+        code = next((cd[:2] for cd, (sido, _) in sgg_table().items() if sido == sido_named[0]), None)
+        return StatQuery(code, SIDO_SHORT[sido_named[0]], ym_from, ym_to) if code else None
+    if "전국" in question:
+        return StatQuery("nation", "전국", ym_from, ym_to)
+    return None

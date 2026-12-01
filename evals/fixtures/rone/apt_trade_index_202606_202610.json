@@ -1,0 +1,30 @@
+{"_note": "시험용 가상 데이터: 실제 통계 값이 아님. 구조는 R-ONE SttsApiTblData 실제 응답(2026-12-01 실측)과 같다. 은평구 CLS_ID 는 가상.",
+ "SttsApiTblData": [
+  {"head": [{"list_total_count": 24}, {"RESULT": {"CODE": "INFO-000", "MESSAGE": "정상 처리되었습니다."}}]},
+  {"row": [
+   {"STATBL_ID": "A_2024_00045", "DTACYCLE_CD": "MM", "WRTTIME_IDTFR_ID": "202606", "CLS_ID": 500001, "CLS_NM": "전국", "CLS_FULLNM": "전국", "ITM_ID": 100001, "ITM_NM": "지수", "DTA_VAL": 100.0, "UI_NM": "지수", "WRTTIME_DESC": "2026년 6월"},
+   {"STATBL_ID": "A_2024_00045", "DTACYCLE_CD": "MM", "WRTTIME_IDTFR_ID": "202607", "CLS_ID": 500001, "CLS_NM": "전국", "CLS_FULLNM": "전국", "ITM_ID": 100001, "ITM_NM": "지수", "DTA_VAL": 100.05, "UI_NM": "지수", "WRTTIME_DESC": "2026년 7월"},
+   {"STATBL_ID": "A_2024_00045", "DTACYCLE_CD": "MM", "WRTTIME_IDTFR_ID": "202608", "CLS_ID": 500001, "CLS_NM": "전국", "CLS_FULLNM": "전국", "ITM_ID": 100001, "ITM_NM": "지수", "DTA_VAL": 100.07, "UI_NM": "지수", "WRTTIME_DESC": "2026년 8월"},
+   {"STATBL_ID": "A_2024_00045", "DTACYCLE_CD": "MM", "WRTTIME_IDTFR_ID": "202609", "CLS_ID": 500001, "CLS_NM": "전국", "CLS_FULLNM": "전국", "ITM_ID": 100001, "ITM_NM": "지수", "DTA_VAL": 100.02, "UI_NM": "지수", "WRTTIME_DESC": "2026년 9월"},
+   {"STATBL_ID": "A_2024_00045", "DTACYCLE_CD": "MM", "WRTTIME_IDTFR_ID": "202610", "CLS_ID": 500001, "CLS_NM": "전국", "CLS_FULLNM": "전국", "ITM_ID": 100001, "ITM_NM": "지수", "DTA_VAL": 99.97, "UI_NM": "지수", "WRTTIME_DESC": "2026년 10월"},
+   {"STATBL_ID": "A_2024_00045", "DTACYCLE_CD": "MM", "WRTTIME_IDTFR_ID": "202606", "CLS_ID": 500008, "CLS_NM": "서울", "CLS_FULLNM": "서울", "ITM_ID": 100001, "ITM_NM": "지수", "DTA_VAL": 100.0, "UI_NM": "지수", "WRTTIME_DESC": "2026년 6월"},
+   {"STATBL_ID": "A_2024_00045", "DTACYCLE_CD": "MM", "WRTTIME_IDTFR_ID": "202607", "CLS_ID": 500008, "CLS_NM": "서울", "CLS_FULLNM": "서울", "ITM_ID": 100001, "ITM_NM": "지수", "DTA_VAL": 100.2, "UI_NM": "지수", "WRTTIME_DESC": "2026년 7월"},
+   {"STATBL_ID": "A_2024_00045", "DTACYCLE_CD": "MM", "WRTTIME_IDTFR_ID": "202608", "CLS_ID": 500008, "CLS_NM": "서울", "CLS_FULLNM": "서울", "ITM_ID": 100001, "ITM_NM": "지수", "DTA_VAL": 100.35, "UI_NM": "지수", "WRTTIME_DESC": "2026년 8월"},
+   {"STATBL_ID": "A_2024_00045", "DTACYCLE_CD": "MM", "WRTTIME_IDTFR_ID": "202609", "CLS_ID": 500008, "CLS_NM": "서울", "CLS_FULLNM": "서울", "ITM_ID": 100001, "ITM_NM": "지수", "DTA_VAL": 100.4, "UI_NM": "지수", "WRTTIME_DESC": "2026년 9월"},
+   {"STATBL_ID": "A_2024_00045", "DTACYCLE_CD": "MM", "WRTTIME_IDTFR_ID": "202610", "CLS_ID": 500008, "CLS_NM": "서울", "CLS_FULLNM": "서울", "ITM_ID": 100001, "ITM_NM": "지수", "DTA_VAL": 100.31, "UI_NM": "지수", "WRTTIME_DESC": "2026년 10월"},
+   {"STATBL_ID": "A_2024_00045", "DTACYCLE_CD": "MM", "WRTTIME_IDTFR_ID": "202606", "CLS_ID": 530038, "CLS_NM": "강남구", "CLS_FULLNM": "서울>강남지역>동남권>강남구", "ITM_ID": 100001, "ITM_NM": "지수", "DTA_VAL": 100.0, "UI_NM": "지수", "WRTTIME_DESC": "2026년 6월"},
+   {"STATBL_ID": "A_2024_00045", "DTACYCLE_CD": "MM", "WRTTIME_IDTFR_ID": "202607", "CLS_ID": 530038, "CLS_NM": "강남구", "CLS_FULLNM": "서울>강남지역>동남권>강남구", "ITM_ID": 100001, "ITM_NM": "지수", "DTA_VAL": 100.42, "UI_NM": "지수", "WRTTIME_DESC": "2026년 7월"},
+   {"STATBL_ID": "A_2024_00045", "DTACYCLE_CD": "MM", "WRTTIME_IDTFR_ID": "202608", "CLS_ID": 530038, "CLS_NM": "강남구", "CLS_FULLNM": "서울>강남지역>동남권>강남구", "ITM_ID": 100001, "ITM_NM": "지수", "DTA_VAL": 100.88, "UI_NM": "지수", "WRTTIME_DESC": "2026년 8월"},
+   {"STATBL_ID": "A_2024_00045", "DTACYCLE_CD": "MM", "WRTTIME_IDTFR_ID": "202609", "CLS_ID": 530038, "CLS_NM": "강남구", "CLS_FULLNM": "서울>강남지역>동남권>강남구", "ITM_ID": 100001, "ITM_NM": "지수", "DTA_VAL": 101.3, "UI_NM": "지수", "WRTTIME_DESC": "2026년 9월"},
+   {"STATBL_ID": "A_2024_00045", "DTACYCLE_CD": "MM", "WRTTIME_IDTFR_ID": "202610", "CLS_ID": 530038, "CLS_NM": "강남구", "CLS_FULLNM": "서울>강남지역>동남권>강남구", "ITM_ID": 100001, "ITM_NM": "지수", "DTA_VAL": 101.05, "UI_NM": "지수", "WRTTIME_DESC": "2026년 10월"},
+   {"STATBL_ID": "A_2024_00045", "DTACYCLE_CD": "MM", "WRTTIME_IDTFR_ID": "202606", "CLS_ID": 539001, "CLS_NM": "은평구", "CLS_FULLNM": "서울>강북지역>서북권>은평구", "ITM_ID": 100001, "ITM_NM": "지수", "DTA_VAL": 100.0, "UI_NM": "지수", "WRTTIME_DESC": "2026년 6월"},
+   {"STATBL_ID": "A_2024_00045", "DTACYCLE_CD": "MM", "WRTTIME_IDTFR_ID": "202607", "CLS_ID": 539001, "CLS_NM": "은평구", "CLS_FULLNM": "서울>강북지역>서북권>은평구", "ITM_ID": 100001, "ITM_NM": "지수", "DTA_VAL": 99.85, "UI_NM": "지수", "WRTTIME_DESC": "2026년 7월"},
+   {"STATBL_ID": "A_2024_00045", "DTACYCLE_CD": "MM", "WRTTIME_IDTFR_ID": "202608", "CLS_ID": 539001, "CLS_NM": "은평구", "CLS_FULLNM": "서울>강북지역>서북권>은평구", "ITM_ID": 100001, "ITM_NM": "지수", "DTA_VAL": 99.6, "UI_NM": "지수", "WRTTIME_DESC": "2026년 8월"},
+   {"STATBL_ID": "A_2024_00045", "DTACYCLE_CD": "MM", "WRTTIME_IDTFR_ID": "202609", "CLS_ID": 539001, "CLS_NM": "은평구", "CLS_FULLNM": "서울>강북지역>서북권>은평구", "ITM_ID": 100001, "ITM_NM": "지수", "DTA_VAL": 99.4, "UI_NM": "지수", "WRTTIME_DESC": "2026년 9월"},
+   {"STATBL_ID": "A_2024_00045", "DTACYCLE_CD": "MM", "WRTTIME_IDTFR_ID": "202610", "CLS_ID": 539001, "CLS_NM": "은평구", "CLS_FULLNM": "서울>강북지역>서북권>은평구", "ITM_ID": 100001, "ITM_NM": "지수", "DTA_VAL": 99.52, "UI_NM": "지수", "WRTTIME_DESC": "2026년 10월"},
+   {"STATBL_ID": "A_2024_00045", "DTACYCLE_CD": "MM", "WRTTIME_IDTFR_ID": "202606", "CLS_ID": 520015, "CLS_NM": "동남권", "CLS_FULLNM": "서울>강남지역>동남권", "ITM_ID": 100001, "ITM_NM": "지수", "DTA_VAL": 100.0, "UI_NM": "지수", "WRTTIME_DESC": "2026년 6월"},
+   {"STATBL_ID": "A_2024_00045", "DTACYCLE_CD": "MM", "WRTTIME_IDTFR_ID": "202610", "CLS_ID": 520015, "CLS_NM": "동남권", "CLS_FULLNM": "서울>강남지역>동남권", "ITM_ID": 100001, "ITM_NM": "지수", "DTA_VAL": 100.9, "UI_NM": "지수", "WRTTIME_DESC": "2026년 10월"},
+   {"STATBL_ID": "A_2024_00045", "DTACYCLE_CD": "MM", "WRTTIME_IDTFR_ID": "202606", "CLS_ID": 599999, "CLS_NM": "중구", "CLS_FULLNM": "중구", "ITM_ID": 100001, "ITM_NM": "지수", "DTA_VAL": 100.0, "UI_NM": "지수", "WRTTIME_DESC": "2026년 6월"},
+   {"STATBL_ID": "A_2024_00045", "DTACYCLE_CD": "MM", "WRTTIME_IDTFR_ID": "202610", "CLS_ID": 599999, "CLS_NM": "중구", "CLS_FULLNM": "중구", "ITM_ID": 100001, "ITM_NM": "지수", "DTA_VAL": 99.1, "UI_NM": "지수", "WRTTIME_DESC": "2026년 10월"}
+  ]}
+ ]}

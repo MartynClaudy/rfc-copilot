@@ -63,6 +63,43 @@ def verify_answer_many(draft: str, facts_list: list[dict]) -> VerifyResult:
     return VerifyResult(ok=not mismatches and not missing, mismatches=mismatches, missing=missing)
 
 
+_DECIMAL = re.compile(r"(?<![\d,.])(\d+\.\d+)(?![\d.])(?!\s*(?:㎡|m²|m2|평))")   # 면적(㎡·평) 소수는 지수가 아님
+_PERCENT = re.compile(r"(\d+(?:\.\d+)?)\s*%")
+
+
+def extract_index_numbers(text: str) -> tuple[list[float], list[float]]:
+    """지수 답의 소수(지수 값)와 퍼센트(변동률)를 뽑는다. 퍼센트 숫자는 소수 목록에서 뺀다."""
+    pct_spans = [m.span(1) for m in _PERCENT.finditer(text)]
+    pcts = [float(m.group(1)) for m in _PERCENT.finditer(text)]
+    decs = [float(m.group(1)) for m in _DECIMAL.finditer(text) if m.span(1) not in pct_spans]
+    return decs, pcts
+
+
+def has_index_numbers(text: str) -> bool:
+    """답에 지수형 숫자(소수·퍼센트)가 있으면 True — stat_facts 없이 쓰면 GR-12 로 막는다(AC-60)."""
+    decs, pcts = extract_index_numbers(text)
+    return bool(decs or pcts)
+
+
+def verify_stat_answer(draft: str, stat: dict) -> VerifyResult:
+    """지수 답의 소수·퍼센트를 stat_facts 결과와 대조한다(AC-60). 원 금액이 있으면 실패(지수를 가격으로 바꾸지 않음, AC-61)."""
+    allowed_values = {round(v["value"], 2) for v in stat.get("values", [])}
+    allowed_pct = {round(abs(stat["mom_change_pct"]), 2)} if stat.get("mom_change_pct") is not None else set()
+    decs, pcts = extract_index_numbers(draft)
+    mismatches = [f"지수 {d:.2f} 이(가) 조회 결과에 없음" for d in decs if round(d, 2) not in allowed_values]
+    mismatches += [f"변동률 {p:.2f}% 이(가) 조회 결과와 다름" for p in pcts if round(p, 2) not in allowed_pct]
+    mismatches += [f"지수 답에 금액 {a:,}원 — 지수를 가격으로 바꾸지 않는다" for a in extract_amounts(draft)]
+    missing = []
+    if decs or pcts:
+        if not any(line.strip().startswith("출처:") for line in draft.splitlines()) or "R-ONE" not in draft:
+            missing.append("출처 줄(한국부동산원 R-ONE) 없음")
+        if "기준월" not in draft or stat.get("base_month", "") not in draft:
+            missing.append("기준월 없음")
+        if stat.get("base_note") and stat["base_note"] not in draft:
+            missing.append("기준시점(=100) 없음")
+    return VerifyResult(ok=not mismatches and not missing, mismatches=mismatches, missing=missing)
+
+
 def verify_answer(draft: str, facts: dict) -> VerifyResult:
     """초안의 금액·건수를 facts 와 대조하고, 숫자가 있으면 출처 줄과 기준월이 있는지 확인한다."""
     allowed_amounts = {v for v in (facts.get("median_won"), facts.get("min_won"), facts.get("max_won")) if v}

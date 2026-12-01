@@ -11,9 +11,9 @@ from dataclasses import dataclass, field
 
 import re
 
-from services.agent.decompose import AmbiguousDong, PriceQuery, decompose, decompose_many
+from services.agent.decompose import AmbiguousDong, PriceQuery, StatQuery, decompose, decompose_many, decompose_stat, recent_window
 from services.common.units import format_won
-from services.facts.policy import RECENCY_NOTICE, compose_price_answer
+from services.facts.policy import INDEX_DISABLED_TEXT, RECENCY_NOTICE, compose_index_answer, compose_price_answer
 from services.facts.verify import has_numbers
 from services.rag.tokenizer import tokens, words
 
@@ -66,6 +66,9 @@ class FakeModel:
             parts = decompose_many(question, self.today, self.dong_index)
             if sum(isinstance(p, PriceQuery) for p in parts) >= 2 or any(isinstance(p, AmbiguousDong) for p in parts):
                 return self._compare(question, messages, parts)
+        sq = decompose_stat(question, self.today)
+        if sq is not None:                    # 지수·추세 질문(AC-59) — 시세(deal_facts)와 다른 도구
+            return self._stat(sq, messages)
         q = decompose(question, self.today, self.dong_index)
         if isinstance(q, AmbiguousDong):     # 동명이동: 추측하지 않고 되묻는다(AC-51) — 숫자 0개
             return ModelReply("end_turn", kind="clarify", text=(
@@ -82,6 +85,26 @@ class FakeModel:
             return ModelReply("end_turn", text=UNSUPPORTED_TEXT, kind="notice")
         return ModelReply("tool_use", tool_calls=[ToolCall("call-1", "deal_facts", q.args())])
 
+
+    def _stat(self, sq: StatQuery, messages: list[dict]) -> ModelReply:
+        """지수 질의: stat_facts 를 부르고 답한다. 소스가 꺼져 있으면 실거래(deal_facts)로만 답한다(AC-63)."""
+        last = messages[-1]
+        if last["role"] == "tool" and last.get("name") == "deal_facts":
+            text = compose_price_answer(last["content"], region_label=sq.region_label, area_label="전체 면적",
+                                        kind_label="매매", fetched=self.today)
+            return ModelReply("end_turn", text=INDEX_DISABLED_TEXT + "\n" + text)
+        if last["role"] == "tool" and last.get("name") == "stat_facts":
+            stat = last["content"]
+            if stat.get("no_data") and stat.get("reason") == "source_disabled":
+                if len(sq.region_code) != 5:     # 시도·전국은 실거래 도구 인자(시군구 코드)가 없다 — 숫자 없이 안내
+                    return ModelReply("end_turn", kind="notice", text=(
+                        "지수 데이터를 지금 쓸 수 없습니다. 구 이름과 동 이름을 넣어 시세를 물어봐 주세요. 예: '강남구 개포동 요즘 매매가'"))
+                ym_from, ym_to = recent_window(self.today)
+                return ModelReply("tool_use", tool_calls=[ToolCall("call-deal", "deal_facts", {
+                    "lawd_cd": sq.region_code, "umd": "", "ym_from": ym_from, "ym_to": ym_to, "kind": "trade",
+                    "area_min": 0, "area_max": 10000})])
+            return ModelReply("end_turn", text=compose_index_answer(stat, sq.region_label, fetched=self.today))
+        return ModelReply("tool_use", tool_calls=[ToolCall("call-stat", "stat_facts", sq.args())])
 
     def _compare(self, question: str, messages: list[dict], parts: list) -> ModelReply:
         """지역 비교: 보고서 도구(region_report)를 부르고, 검증 통과 지역만 수치를 쓴다(미지지는 숫자 없이 표시)."""

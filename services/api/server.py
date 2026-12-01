@@ -24,9 +24,10 @@ from services.agent import guide, loop
 from services.agent.conversation import Conversation
 from services.alert import alerts
 from services.agent.fake_model import FakeModel
+from services.facts.stats import StatStore
 from services.facts.store import DealStore, load_fixtures
 from services.ingest import press
-from services.rag.cards import cards_from_store
+from services.rag.cards import cards_from_stats, cards_from_store
 from services.report.orchestrator import ReportOrchestrator
 from services.rag.region import RegionIndex
 from services.rag.retriever import Retriever
@@ -35,6 +36,7 @@ ROOT = Path(__file__).resolve().parents[2]
 WEB_INDEX = ROOT / "services" / "web" / "index.html"
 FIXTURES = ROOT / "evals" / "fixtures" / "molit"
 PRESS_FIXTURES = ROOT / "evals" / "fixtures" / "press"
+RONE_FIXTURES = ROOT / "evals" / "fixtures" / "rone"
 
 
 def _build_version() -> str:
@@ -86,15 +88,20 @@ def build_server(host: str = "127.0.0.1", port: int = 8787, today: dt.date | Non
                  store: DealStore | None = None) -> ThreadingHTTPServer:
     """서버를 만든다(시작은 호출 측). 저장소를 주지 않으면 시험용 가상 픽스처를 메모리에 적재한다."""
     today = today or dt.date.today()
+    fixture_mode = store is None
     if store is None:
         store = DealStore(":memory:")
         load_fixtures(store, FIXTURES)
+    stats = StatStore(store)                              # R-ONE 지수(로컬은 시험용 가상 픽스처, 결정 X12)
+    if fixture_mode:
+        stats.load_fixtures(RONE_FIXTURES, fetched=today)
     press_index = press.PressIndex()                      # 정책브리핑 제1유형 보도자료(로컬은 시험용 가상 픽스처)
     press_index.sync(press.load_fixture_pages(PRESS_FIXTURES),
                      dt.datetime.combine(today, dt.time(6, 0)))
     conv = Conversation(store=store, today=today,
-                        retriever=Retriever(cards_from_store(store, today) + press_index.cards()),
-                        reporter=ReportOrchestrator(store, today))
+                        retriever=Retriever(cards_from_store(store, today) + press_index.cards()
+                                            + cards_from_stats(stats, today)),
+                        reporter=ReportOrchestrator(store, today), stats=stats)
     subs = alerts.AlertStore()
     region_index = RegionIndex.load()
 

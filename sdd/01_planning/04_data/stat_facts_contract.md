@@ -1,7 +1,7 @@
 # Data Contract: stat_facts (한국부동산원 R-ONE 아파트 가격 지수)
 
 > 생산자와 소비자 사이의 약속. 답변의 지수·변동률은 이 표의 SQL 값만 쓴다(ADR-104 — 문서·카드에서 숫자를 뽑지 않는다).
-> 근거: `07_integration/README.md` §2.1(2026-12-01 실제 호출 검증) · `00_sources/decision_log.md` D8 · 기능 명세 `01_feature/stats_feature_spec.md`(AC-54~63) · 상태: **초안(승인 대기, 결정 X12)**
+> 근거: `07_integration/README.md` §2.1(2026-12-01 실제 호출 검증) · `00_sources/decision_log.md` D8 · 기능 명세 `01_feature/stats_feature_spec.md`(AC-54~63) · 상태: **승인·구현**(결정 X12, 2026-12-01)
 
 ## Owner
 - 생산자: R-ONE 수집기(`services/ingest/rone.py`, 소유 data-dev) · 소비자: `stat_facts` 도구(에이전트 루프) · 통계 카드(검색 색인) · 변경 승인: db-dev(스키마·정합 규칙) + architect

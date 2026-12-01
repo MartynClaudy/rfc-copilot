@@ -15,7 +15,8 @@
   - `services/report/orchestrator.py` — 허브앤스포크 보고서(위임 봉투 4요소·동시 20·검증자 재계산·미지지)
   - `services/alert/alerts.py` — 구독(5자리·기준 %)·전월 대비 월 중위 변동 알림
   - `services/rag/` — 지역 색인(구체성)·토크나이저·BM25(k1 1.2·b 0.4·필드 가중치)·해시 임베딩(hash-ngram-256)·RRF(k 60)·리랭커·`rag_search`(도구 등록)
-  - `services/facts/` — `store.py`(sqlite 정형 저장소·upsert·deal_facts, SELECT + LIMIT 만), `verify.py`(숫자·출처 대조), `policy.py`(답변 문장·데이터 없음·최신성 고지)
+  - `services/facts/` — `store.py`(sqlite 정형 저장소·upsert·deal_facts, SELECT + LIMIT 만), `stats.py`(R-ONE 지수 stat_facts — 자연키·개정 이력·격리·최신성, 같은 연결), `verify.py`(숫자·출처 대조 + 지수 소수·% 대조), `policy.py`(답변 문장·데이터 없음·최신성 고지·지수 답·숫자 조사)
+  - `services/ingest/rone.py` — R-ONE 수집기(호스트 고정·본문 JSON 해석·INFO-200 빈 결과·ERROR-290 중단·ERROR-300 재시도 0·일시 오류 ≤ 2·일 1,000회·키·URL 비노출) · `services/common/regions.py`(시도 약칭표·R-ONE 분류 → 법정 시군구 코드, 모호하면 격리)
   - `services/guard/guard.py` — L1(GR-01 길이·02 주입·03 PII 마스킹·04 금지 주제)·L3(GR-08 스키마·09 SQL)·L4(GR-13 출력 PII)·GR-18 민감 표시, 6필드 구조화 에러
   - `services/agent/` — `decompose.py`(질의 분해), `fake_model.py`, `guide.py`, `loop.py`(L1 연결·L3 GR-07~09·L5 한도·L4 GR-11 재검색 1회 후 기권·GR-12·GR-13)
   - `services/api/server.py` — 표준 라이브러리 HTTP 서버, SSE

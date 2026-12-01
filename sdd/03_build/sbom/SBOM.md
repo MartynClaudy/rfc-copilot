@@ -10,10 +10,10 @@
 | SVC | 자체 서비스 코드 | 14 | 2 | 0 | 2 | 18 |
 | LIB | 서드파티 라이브러리·런타임 | 1 | 8 | 0 | 0 | 9 |
 | AI | AI 모델·프롬프트·설정 | 6 | 2 | 3 | 1 | 12 |
-| DAT | 데이터 원천·참조 데이터 | 2 | 3 | 4 | 7 | 16 |
-| PLT | 클라우드·외부 서비스 | 0 | 20 | 1 | 0 | 21 |
+| DAT | 데이터 원천·참조 데이터 | 3 | 3 | 3 | 7 | 16 |
+| PLT | 클라우드·외부 서비스 | 1 | 20 | 0 | 0 | 21 |
 | DEV | 개발·검증·전달 도구 | 13 | 8 | 0 | 0 | 21 |
-| **계** | | **36** | **43** | **8** | **10** | **97** |
+| **계** | | **38** | **43** | **6** | **10** | **97** |
 
 ## 2. 역할 × 층 (구성요소 수, 금지 포함)
 
@@ -86,7 +86,7 @@
 |---|---|---|---|---|---|---|---|---|---|
 | DAT-01 | 국토교통부 아파트 매매 실거래가(공공데이터포털 API) | RX-01 | — | 국토교통부 | 이용허락범위 제한 없음 | planned | `data-dev` | P4-S1 | D4(실키 수집 — 게이트웨이 04 HTTP_ERROR, 로컬은 픽스처) |
 | DAT-02 | 국토교통부 아파트 전월세 실거래가(공공데이터포털 API) | RX-01 | — | 국토교통부 | 이용허락범위 제한 없음 | planned | `data-dev` | P4-S1 | — |
-| DAT-03 | 한국부동산원 R-ONE 통계 Open API | — | — | 한국부동산원 | 통계 Open API 이용 조건(인증키 승인 대기 D8) | decision-pending | `data-dev` | P4 | D8 |
+| DAT-03 | 한국부동산원 R-ONE 통계 Open API | — | — | 한국부동산원 | 통계 Open API 이용 조건(출처 표시 '한국부동산원 R-ONE', 약관 원문 확인 전 DEV 만 — 결정 X12) | present | `data-dev` | P4 | D8 |
 | DAT-04 | 정책브리핑 보도자료(공공누리 제1유형만) | RX-02 | — | 문화체육관광부(정책브리핑) | KOGL-1(출처표시) | planned | `data-dev` | P4-S7 | — |
 | DAT-05 | 시군구 코드표 sgg_codes.csv(269행) | — | — | rfc-collector data/(행정구역 코드) | 출처·이용 조건 확인 필요(행정구역 코드 원천) | present | `data-dev` | P1-S1 | — |
 | DAT-06 | 법정동 시군구 코드 lawd_sgg.csv(269행, sgg_codes 와 차이 0) | — | — | 웹크롤링에이전트 infra/data | 출처·이용 조건 확인 필요(행정구역 코드 원천) | present | `data-dev` | P1-S1 | — |
@@ -118,7 +118,7 @@
 | PLT-21 | GitHub OIDC 배포 관리 ID(환경별 · 연합 자격 증명 · 최소 역할 4개) | RX-03 · RTB-6 | — | Microsoft Azure · GitHub | Microsoft Azure 서비스 약관 | planned | `infra-dev` | P7-S2 | — |
 | PLT-17 | 공공데이터포털(data.go.kr) 실거래가 API 게이트웨이 | RX-01 | — | 공공데이터포털 | 공공데이터포털 이용약관(일 5,000건) | planned | `data-dev` | P4-S1 | — |
 | PLT-18 | 정책브리핑(www.korea.kr) | RX-02 | — | 문화체육관광부 | robots Allow · 공공누리 문서별 표시 | planned | `data-dev` | P4-S7 | — |
-| PLT-19 | R-ONE Open API | — | — | 한국부동산원 | 통계 Open API 이용 조건 | decision-pending | `data-dev` | P4 | D8 |
+| PLT-19 | R-ONE Open API | — | — | 한국부동산원 | 통계 Open API 이용 조건 | present | `data-dev` | P4 | D8 |
 
 ## DEV — 개발·검증·전달 도구
 

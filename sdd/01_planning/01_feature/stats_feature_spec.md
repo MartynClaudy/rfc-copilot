@@ -2,7 +2,7 @@
 
 > 출처: PPT 25장(실거래가·R-ONE 통계를 지역·월 단위 요약으로), PPT 27장 외부 R-ONE 통계 Open API, ADR-104(숫자 경로 분리)
 > 근거 실측: `07_integration/README.md` §2.1(2026-12-01 — `A_2024_00045` "(월) 매매가격지수_아파트", 강남구 2026-10 = 96.73) · 데이터 계약 `04_data/stat_facts_contract.md`
-> 상태: **초안(승인 대기, 결정 X12)** — 구현 전이라 모든 AC 가 pending 이다. 지수·변동률도 숫자이므로 deal_facts 와 같은 규칙(정형 저장소 SQL 값만)을 따른다.
+> 상태: **구현됨**(결정 X12 승인 2026-12-01) — 시험 `tests/test_stats.py`(AC-54~63) · 화면 `04_verify/evidence/SC-17` · 실데이터 검증 `07_integration` §2.1. 지수·변동률도 숫자이므로 deal_facts 와 같은 규칙(정형 저장소 SQL 값만)을 따른다.
 
 ## 설계 요약
 
@@ -17,16 +17,16 @@ R-ONE Open API ──(rone 수집기: 키 마스킹·JSON 본문 해석·코드 
 
 ## Acceptance Criteria (EARS)
 
-- **AC-54** (Event) RFC-F020 When the R-ONE collector syncs a statistic table for a month range, the store shall keep exactly 1 stat_facts row per (statbl_id, cls_id, ym) with value, unit, cls_fullnm, batch_id and fetched_at, with 0 duplicate natural keys. (pending: 구현 전 — 결정 X12 승인 후)
-- **AC-55** (Unwanted) RFC-F020 If R-ONE returns INFO-200, then the collector shall record an empty result with no_data true and shall count 0 access failures for that request. (pending: 구현 전 — 결정 X12 승인 후)
-- **AC-56** (Unwanted) RFC-F020 If R-ONE returns ERROR-290, then the collector shall stop the whole sync with 0 retries and report the masked key only. (pending: 구현 전 — 결정 X12 승인 후)
-- **AC-57** (Ubiquitous) RFC-F020 The R-ONE collector shall parse every response body as JSON regardless of Content-Type and shall write 0 KEY values or request URLs into logs, errors or raw files. (pending: 구현 전 — 결정 X12 승인 후)
-- **AC-58** (Event) RFC-F020 When an R-ONE class full name is mapped, the mapper shall assign the 5-digit region_code from lawd_sgg.csv using the sido prefix and sgg name for 100% of the 25 Seoul districts, and shall quarantine every unmapped or ambiguous class. (pending: 구현 전 — 결정 X12 승인 후)
-- **AC-59** (Event) RFC-F020 When stat_facts is called with region_code, stat_key and a month range, the store shall return the monthly values, the latest month, the base-period note and the month-over-month change computed from stored values, with 0 values taken from documents. (pending: 구현 전 — 결정 X12 승인 후)
-- **AC-60** (Unwanted) RFC-F020 If a draft answer contains an index value or a change rate that differs from the stat_facts result, then verify_answer shall fail with at least 1 mismatch (number match rate 100% required). (pending: 구현 전 — 결정 X12 승인 후)
-- **AC-61** (Ubiquitous) RFC-F020 The answer policy shall label 100% of index answers with the base period, the source "한국부동산원 R-ONE", the base month and the fetched date, and shall convert 0 index values into won prices. (pending: 구현 전 — 결정 X12 승인 후)
-- **AC-62** (State) RFC-F020 While the latest stored month is more than 2 months older than today, the answer policy shall add a freshness notice to 100% of index answers and the collector health shall report stale. (pending: 구현 전 — 결정 X12 승인 후)
-- **AC-63** (Optional) RFC-F020 Where the R-ONE source is disabled or has no key, stat_facts shall return no_data with reason source_disabled and the agent shall answer with deal_facts only. (pending: 구현 전 — 결정 X12 승인 후)
+- **AC-54** (Event) RFC-F020 When the R-ONE collector syncs a statistic table for a month range, the store shall keep exactly 1 stat_facts row per (statbl_id, cls_id, ym) with value, unit, cls_fullnm, batch_id and fetched_at, with 0 duplicate natural keys.
+- **AC-55** (Unwanted) RFC-F020 If R-ONE returns INFO-200, then the collector shall record an empty result with no_data true and shall count 0 access failures for that request.
+- **AC-56** (Unwanted) RFC-F020 If R-ONE returns ERROR-290, then the collector shall stop the whole sync with 0 retries and report the masked key only.
+- **AC-57** (Ubiquitous) RFC-F020 The R-ONE collector shall parse every response body as JSON regardless of Content-Type and shall write 0 KEY values or request URLs into logs, errors or raw files.
+- **AC-58** (Event) RFC-F020 When an R-ONE class full name is mapped, the mapper shall assign the 5-digit region_code from lawd_sgg.csv using the sido prefix and sgg name for 100% of the 25 Seoul districts, and shall quarantine every unmapped or ambiguous class.
+- **AC-59** (Event) RFC-F020 When stat_facts is called with region_code, stat_key and a month range, the store shall return the monthly values, the latest month, the base-period note and the month-over-month change computed from stored values, with 0 values taken from documents.
+- **AC-60** (Unwanted) RFC-F020 If a draft answer contains an index value or a change rate that differs from the stat_facts result, then verify_answer shall fail with at least 1 mismatch (number match rate 100% required).
+- **AC-61** (Ubiquitous) RFC-F020 The answer policy shall label 100% of index answers with the base period, the source "한국부동산원 R-ONE", the base month and the fetched date, and shall convert 0 index values into won prices.
+- **AC-62** (State) RFC-F020 While the latest stored month is more than 2 months older than today, the answer policy shall add a freshness notice to 100% of index answers and the collector health shall report stale.
+- **AC-63** (Optional) RFC-F020 Where the R-ONE source is disabled or has no key, stat_facts shall return no_data with reason source_disabled and the agent shall answer with deal_facts only.
 
 ## 도구 계약(구현 시 `services/agent/tools.schema.json` 에 추가)
 
@@ -42,7 +42,7 @@ R-ONE Open API ──(rone 수집기: 키 마스킹·JSON 본문 해석·코드 
 - "서울 강남구 아파트 매매가격지수는 2026년 10월 96.73으로 전월(98.50)보다 1.79% 내렸습니다(기준 2026년 6월=100). 출처: 한국부동산원 R-ONE, 기준월 2026년 10월, 조회일 2026-12-01" — 숫자는 모두 `stat_facts` 출력과 같아야 한다(AC-60).
 - 지수는 가격이 아니다 → "몇 억 원" 으로 바꾸지 않는다(AC-61). 가격이 궁금하면 `deal_facts` 로 실거래를 따로 답한다.
 
-## 열린 결정(X12 — 사람 승인 필요)
+## 결정 X12(2026-12-01 승인 — 기본안대로)
 
 | 항목 | 기본안 | 이유 |
 |---|---|---|

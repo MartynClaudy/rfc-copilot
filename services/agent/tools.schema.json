@@ -41,6 +41,35 @@
       }
     },
     {
+      "name": "stat_facts",
+      "description": "한국부동산원 R-ONE 아파트 매매가격지수 정형 표에서 지역·기간의 월 지수, 최신·직전 값, 전월 대비(%), 기준시점을 SQL 로 꺼낸다(지수 답의 유일한 숫자 원천 — 원 가격으로 바꾸지 않는다).",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "region_code",
+          "stat_key",
+          "ym_from",
+          "ym_to"
+        ],
+        "properties": {
+          "region_code": {
+            "type": "string"
+          },
+          "stat_key": {
+            "enum": [
+              "apt_trade_index"
+            ]
+          },
+          "ym_from": {
+            "type": "string"
+          },
+          "ym_to": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
       "name": "rag_search",
       "description": "BM25·벡터 하이브리드 검색으로 근거 카드 최대 8건(출처·기준월·카드 ID)을 찾는다. 카드의 숫자는 답변에 쓰지 않는다.",
       "input_schema": {

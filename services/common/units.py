@@ -37,3 +37,13 @@ def format_won(won: int) -> str:
     if won_rest or not parts:
         parts.append(f"{won_rest:,}")
     return " ".join(parts) + " 원"
+
+
+# 숫자 끝자리 읽기의 받침: 0 영·3 삼·6 육 은 받침(ㄹ 아님), 1 일·7 칠·8 팔 은 ㄹ 받침, 나머지는 받침 없음
+_DIGIT_BATCHIM = {"0": "o", "1": "l", "2": "", "3": "o", "4": "", "5": "", "6": "o", "7": "l", "8": "l", "9": ""}
+
+
+def josa_ro(number_text: str) -> str:
+    """숫자 표기 뒤에 붙일 조사 '으로/로'. 끝자리 읽기에 ㄹ 이 아닌 받침이 있으면 '으로'(예: 96.73 → 으로, 101.05 → 로)."""
+    last = next((ch for ch in reversed(number_text) if ch.isdigit()), "")
+    return "으로" if _DIGIT_BATCHIM.get(last) == "o" else "로"

@@ -18,10 +18,10 @@ from services.registry import registry
 class Conversation:
     """세션별 대화 처리기. 모델·검색기는 주입할 수 있다(기본: 결정적 FakeModel)."""
 
-    def __init__(self, store, today: dt.date, retriever=None, model=None, reporter=None) -> None:
-        """저장소·기준일·검색기·모델."""
+    def __init__(self, store, today: dt.date, retriever=None, model=None, reporter=None, stats=None) -> None:
+        """저장소·기준일·검색기·모델·지수 저장소(stats — 없으면 stat_facts 를 쓰지 않는다)."""
         self.store, self.today = store, today
-        self.toolbox = loop.Toolbox(store=store, today=today, retriever=retriever, reporter=reporter,
+        self.toolbox = loop.Toolbox(store=store, today=today, retriever=retriever, reporter=reporter, stats=stats,
                                     allowed=registry.allowed_tools("AGT-01"))   # GR-07: 레지스트리 허용목록
         self.model = model or FakeModel(today=today, dong_index=store.dong_index())
         self.sessions = SessionStore()
