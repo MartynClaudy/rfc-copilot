@@ -8,7 +8,7 @@
   5) 인증키가 있으면(RONE_API_KEY): 키 없는 샘플 모드(요청당 5행·고정 5개 통계표)를 넘어 '아파트 매매가격지수(월)' 통계표를 찾아
      서울 데이터를 조회한다. 키가 없으면 이 단계는 NOT RUN 으로 기록한다(통과로 세지 않음).
 왜: RAG 통계 카드(D8)의 원천으로 쓰기 전에, 문서가 아니라 실제 응답으로 요청 형식·오류 코드·키 없는 제한을 확인하려고.
-키는 환경변수에서만 읽고 출력하지 않는다(앞 4자 + ****). 키가 든 URL 은 로그·예외 메시지에 남기지 않는다.
+키는 환경변수 RONE_API_KEY(Windows 사용자 환경변수 포함)에서만 읽고 출력하지 않는다(앞 4자 + ****). 키가 든 URL 은 로그·예외 메시지에 남기지 않는다.
 응답 Content-Type 이 text/html 로 오므로 헤더가 아니라 본문을 JSON 으로 해석한다. 표준 라이브러리만 쓴다.
 """
 from __future__ import annotations
@@ -40,6 +40,19 @@ def use_utf8_console() -> None:
 def mask(key: str) -> str:
     """키를 앞 4자 + **** 로만 보여 준다."""
     return (key[:4] + "****") if key else "(없음)"
+
+
+def read_key() -> str:
+    """환경변수 RONE_API_KEY → 없으면 Windows 사용자 환경변수(레지스트리 HKCU\\Environment)에서 읽는다. 값은 출력하지 않는다."""
+    key = os.environ.get("RONE_API_KEY", "").strip()
+    if key or os.name != "nt":
+        return key
+    try:
+        import winreg
+        with winreg.OpenKey(winreg.HKEY_CURRENT_USER, "Environment") as h:
+            return str(winreg.QueryValueEx(h, "RONE_API_KEY")[0]).strip()
+    except OSError:
+        return ""
 
 
 def http_fetch(endpoint: str, params: dict, timeout: float = 30.0) -> str:
@@ -142,7 +155,7 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description="R-ONE Open API 실제 쿼리 검증")
     ap.add_argument("--json", default=str(ROOT / "tmp" / "rone-live-results.json"))
     a = ap.parse_args(argv)
-    key = os.environ.get("RONE_API_KEY", "")
+    key = read_key()
     res = check(key=key)
     for c in res["checks"]:
         print(f"{c['status']:<8} {c['name']:<12} {c['detail']}")
