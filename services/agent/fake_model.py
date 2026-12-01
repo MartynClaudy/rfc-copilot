@@ -13,7 +13,8 @@ import re
 
 from services.agent.decompose import AmbiguousDong, PriceQuery, StatQuery, decompose, decompose_many, decompose_stat, recent_window
 from services.common.units import format_won
-from services.facts.policy import INDEX_DISABLED_TEXT, RECENCY_NOTICE, compose_index_answer, compose_price_answer
+from services.facts.policy import (INDEX_DISABLED_TEXT, RECENCY_NOTICE, compose_index_answer, compose_lookback_answer,
+                                   compose_price_answer)
 from services.facts.verify import has_numbers
 from services.rag.tokenizer import tokens, words
 
@@ -70,11 +71,25 @@ class FakeModel:
         if sq is not None:                    # 지수·추세 질문(AC-59) — 시세(deal_facts)와 다른 도구
             return self._stat(sq, messages)
         q = decompose(question, self.today, self.dong_index)
+        if isinstance(q, AmbiguousDong) and q.level == "sgg":   # 동명 시군구: 시도를 되묻는다(AC-67) — 숫자 0개
+            return ModelReply("end_turn", kind="clarify", text=(
+                f"'{q.name}'은(는) {', '.join(q.district_labels)}에 모두 있습니다. "
+                f"어느 지역인지 시도 이름을 함께 적어 주세요. 예: '{q.district_labels[0]} 요즘 매매가 알려줘'"))
         if isinstance(q, AmbiguousDong):     # 동명이동: 추측하지 않고 되묻는다(AC-51) — 숫자 0개
             return ModelReply("end_turn", kind="clarify", text=(
                 f"'{q.name}'은(는) {', '.join(q.district_labels)}에 모두 있습니다. "
                 f"어느 구인지 구 이름을 함께 적어 주세요. 예: '{q.district_labels[0].split(' ', 1)[-1]} {q.name} 요즘 매매가 알려줘'"))
         last = messages[-1]
+        if last["role"] == "tool" and isinstance(q, PriceQuery) and last.get("name") == "deal_lookback":
+            window = (f"{int(q.ym_from[:4])}년 {int(q.ym_from[4:])}월~{int(q.ym_to[:4])}년 {int(q.ym_to[4:])}월")
+            return ModelReply("end_turn", text=compose_lookback_answer(
+                last["content"], q.region_label, q.area_label, q.kind_label, window, self.today))
+        if (last["role"] == "tool" and isinstance(q, PriceQuery) and last.get("name") == "deal_facts"
+                and not last["content"].get("count") and any(t.get("name") == "deal_lookback" for t in tools or [])):
+            # AC-64: 최근 창이 0건이면 같은 조건으로 직전 달부터 거슬러 마지막 거래를 찾는다(결정 X13)
+            return ModelReply("tool_use", tool_calls=[ToolCall("call-lookback", "deal_lookback", {
+                "lawd_cd": q.lawd_cd, "umd": q.umd, "kind": q.kind, "area_min": q.area_min, "area_max": q.area_max,
+                "before_ym": q.ym_from})])
         if last["role"] == "tool" and isinstance(q, PriceQuery):
             text = compose_price_answer(last["content"], region_label=q.region_label, area_label=q.area_label,
                                         kind_label=q.kind_label, fetched=self.today)

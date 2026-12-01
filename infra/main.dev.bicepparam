@@ -42,3 +42,6 @@ param budgetContactEmails = []
 
 // R-ONE 인증키(D8·X12) — 값은 Key Vault 비밀 'rone-api-key' 에만(런북 "외부 원천 키 등록"). 여기에는 이름만.
 param roneKeySecretName = 'rone-api-key'
+
+// 실거래가 인증키(D4·X13) — 값은 Key Vault 비밀 'molit-api-key' 에만. 있으면 DEV 는 가상 픽스처 대신 실거래 실데이터
+param molitKeySecretName = 'molit-api-key'

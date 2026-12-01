@@ -26,9 +26,11 @@ from services.agent import guide, loop
 from services.agent.conversation import Conversation
 from services.alert import alerts
 from services.agent.fake_model import FakeModel
+from services.facts.lookback import Lookback
 from services.facts.stats import StatStore
 from services.facts.store import DealStore, load_fixtures
 from services.ingest import press, rone
+from services.ingest.collector import Collector
 from services.rag.cards import cards_from_stats, cards_from_store
 from services.report.orchestrator import ReportOrchestrator
 from services.rag.region import RegionIndex
@@ -86,6 +88,35 @@ def handle_chat(body: dict, conv: Conversation, send: Callable[[str, dict], None
                   "usage": {"ttft_ms": ttft_ms, "iterations": result.iterations}, "versions": VERSIONS})
 
 
+def start_live_trades(store: DealStore, today: dt.date, collector=None) -> tuple[threading.Thread, dict]:
+    """실거래 실데이터를 백그라운드로 수집한다(서울 25개 구 × 최근 3개월, 결정 X13). 상태는 건수·코드만(키·URL 없음)."""
+    from services.agent.decompose import recent_window, sgg_table
+    ym_from, ym_to = recent_window(today)
+    months, ym = [], ym_from
+    while ym <= ym_to:
+        months.append(ym)
+        y, m = int(ym[:4]), int(ym[4:]) + 1
+        ym = f"{y + (m > 12):04d}{(m - 1) % 12 + 1:02d}"
+    targets = [(cd, m) for cd in sorted(sgg_table()) if cd.startswith("11") for m in months]
+    state = {"mode": "live", "sync_state": "syncing", "summary": {}}
+    col = collector or Collector()
+
+    def run():
+        """수집 1회 — 끝난 (구, 월)은 수집 기록에 남겨 역산 조회가 다시 부르지 않게 한다."""
+        rep = col.sync(store, targets, kind="trade")
+        failed = {(a, b) for a, b, *_ in rep.failed}
+        for t in targets:
+            if t not in failed and not rep.stopped:
+                store.mark_collected(*t)
+        state["summary"] = {"rows": rep.rows, "calls": rep.calls, "targets": len(targets), "failed": len(rep.failed),
+                            "stopped": rep.stopped, "stop_code": rep.stop_code, "period": f"{ym_from}~{ym_to}"}
+        state["sync_state"] = "ready" if rep.rows and not rep.stopped else "failed"
+
+    t = threading.Thread(target=run, name="molit-sync", daemon=True)
+    t.start()
+    return t, state
+
+
 def start_live_stats(stats: StatStore, today: dt.date, collector=None) -> threading.Thread:
     """R-ONE 실데이터를 백그라운드로 수집한다(전국·서울·서울 25개 구, 최근 13개월). 끝나기 전에는 지수 소스가 꺼져 있다(AC-63).
     결과는 건수·코드만 남긴다(키·URL 없음). collector 는 시험에서 바꿔 끼운다."""
@@ -112,9 +143,15 @@ def build_server(host: str = "127.0.0.1", port: int = 8787, today: dt.date | Non
     """서버를 만든다(시작은 호출 측). 저장소를 주지 않으면 시험용 가상 픽스처를 메모리에 적재한다."""
     today = today or dt.date.today()
     fixture_mode = store is None
+    trades_state = {"mode": "external" if store is not None else "fixture"}
+    live_trades = fixture_mode and bool(os.environ.get("DATA_GO_KR_API_KEY"))
     if store is None:
         store = DealStore(":memory:")
-        load_fixtures(store, FIXTURES)
+        if live_trades:                                   # 실거래 키가 있으면 실데이터만(가상 픽스처와 섞지 않음 — X13)
+            _, trades_state = start_live_trades(store, today)
+        else:
+            load_fixtures(store, FIXTURES)
+    lookback = Lookback(store, Collector() if live_trades else None)   # 0건이면 마지막 거래 역산(AC-64)
     stats = StatStore(store)                              # R-ONE 지수(결정 X12)
     if os.environ.get("RONE_API_KEY"):                    # 키가 있으면 실데이터(DEV: Key Vault 참조 앱 설정)
         start_live_stats(stats, today)
@@ -126,7 +163,7 @@ def build_server(host: str = "127.0.0.1", port: int = 8787, today: dt.date | Non
     conv = Conversation(store=store, today=today,
                         retriever=Retriever(cards_from_store(store, today) + press_index.cards()
                                             + cards_from_stats(stats, today)),
-                        reporter=ReportOrchestrator(store, today), stats=stats)
+                        reporter=ReportOrchestrator(store, today), stats=stats, lookback=lookback)
     subs = alerts.AlertStore()
     region_index = RegionIndex.load()
 
@@ -156,7 +193,8 @@ def build_server(host: str = "127.0.0.1", port: int = 8787, today: dt.date | Non
             if path == "/v1/guide":
                 return self._json(200, guide.build_guide(store, today))
             if path == "/v1/readyz":
-                return self._json(200, {"status": "ready", "trades": store.count(), "stats": stats.status()})
+                return self._json(200, {"status": "ready", "trades": store.count(), "trades_state": trades_state,
+                                        "stats": stats.status()})
             if path in ("/", "/index.html"):
                 data = WEB_INDEX.read_bytes()
                 self.send_response(200)

@@ -122,7 +122,8 @@ def test_external_api_key_is_key_vault_reference_only():
     assert "RONE_API_KEY: '@Microsoft.KeyVault(SecretUri=${security.outputs.uri}secrets/${roneKeySecretName}/)'" in main
     assert "param roneKeySecretName string = ''" in main and "empty(roneKeySecretName) ? {}" in main   # 이름이 없으면 설정도 없음
     dev = _b("main.dev.bicepparam")
-    assert "param roneKeySecretName = 'rone-api-key'" in dev
+    assert "param roneKeySecretName = 'rone-api-key'" in dev and "param molitKeySecretName = 'molit-api-key'" in dev
+    assert "DATA_GO_KR_API_KEY: '@Microsoft.KeyVault(SecretUri=${security.outputs.uri}secrets/${molitKeySecretName}/)'" in main
     assert not re.search(r"RONE_API_KEY\s*=|[0-9a-f]{32,}", dev)            # 키 값·긴 16진 문자열 없음
     app = _b("modules/app.bicep")
     assert "keyVaultReferenceIdentity: uamiId" in app and "vnetRouteAllEnabled: true" in app   # 참조는 uami·VNet 경유

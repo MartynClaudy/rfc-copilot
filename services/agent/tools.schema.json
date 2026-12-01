@@ -41,6 +41,44 @@
       }
     },
     {
+      "name": "deal_lookback",
+      "description": "최근 조회 기간이 0건일 때, 같은 조건으로 직전 달부터 최대 24개월 거슬러 거래가 있는 가장 최근 달의 deal_facts(건수·중위·최저·최고)를 찾는다. 저장소에 없는 달은 실거래 API 로 달마다 1회만 수집한다(개별 거래는 돌려주지 않음).",
+      "input_schema": {
+        "type": "object",
+        "required": [
+          "lawd_cd",
+          "umd",
+          "kind",
+          "area_min",
+          "area_max",
+          "before_ym"
+        ],
+        "properties": {
+          "lawd_cd": {
+            "type": "string"
+          },
+          "umd": {
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "trade",
+              "rent"
+            ]
+          },
+          "area_min": {
+            "type": "number"
+          },
+          "area_max": {
+            "type": "number"
+          },
+          "before_ym": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    {
       "name": "stat_facts",
       "description": "한국부동산원 R-ONE 아파트 매매가격지수 정형 표에서 지역·기간의 월 지수, 최신·직전 값, 전월 대비(%), 기준시점을 SQL 로 꺼낸다(지수 답의 유일한 숫자 원천 — 원 가격으로 바꾸지 않는다).",
       "input_schema": {

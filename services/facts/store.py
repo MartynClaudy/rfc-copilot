@@ -53,6 +53,9 @@ class DealStore:
         """저장소를 연다(기본: 메모리). check_same_thread=False 는 로컬 HTTP 서버의 스레드 공유용."""
         self.conn = sqlite3.connect(path, check_same_thread=False)
         self.conn.execute(_SCHEMA)
+        # 수집 기록(결정 X13 — 역산 조회가 같은 달을 API 로 다시 부르지 않게). 0건 달도 '수집함'으로 남긴다
+        self.conn.execute("CREATE TABLE IF NOT EXISTS collected_months (region_code TEXT NOT NULL, ym TEXT NOT NULL, "
+                          "kind TEXT NOT NULL, PRIMARY KEY (region_code, ym, kind))")
         self.lock = threading.RLock()   # 연결 하나를 여러 스레드(보고서 분석가·HTTP 요청)가 함께 쓰므로 직렬화한다
 
     def ingest_xml(self, xml_text: str, batch_id: str, kind: str = "trade") -> int:
@@ -71,6 +74,18 @@ class DealStore:
                     "cancel_day=excluded.cancel_day, batch_id=excluded.batch_id",
                     {**row, "row_hash": row_hash, "batch_id": batch_id})
         return len(rows)
+
+    def mark_collected(self, lawd_cd: str, ym: str, kind: str = "trade") -> None:
+        """(시군구, 월, 종류)를 수집함으로 기록한다(거래 0건이어도)."""
+        with self.lock:
+            self.conn.execute("INSERT OR IGNORE INTO collected_months VALUES (?,?,?)", (lawd_cd, ym, kind))
+            self.conn.commit()
+
+    def is_collected(self, lawd_cd: str, ym: str, kind: str = "trade") -> bool:
+        """그 달을 이미 수집했는지."""
+        with self.lock:
+            return self.conn.execute("SELECT 1 FROM collected_months WHERE region_code=? AND ym=? AND kind=? LIMIT 1",
+                                     (lawd_cd, ym, kind)).fetchone() is not None
 
     def count(self) -> int:
         """저장된 전체 행 수(시험·운영 점검용)."""
@@ -156,7 +171,7 @@ class DealStore:
             "count": cnt, "median_won": median, "min_won": lo, "max_won": hi,
             "cancelled_count": cancelled, "no_data": cnt == 0, "batch_ids": batch_ids,
             "source": SOURCE_MOLIT,
-            "base_month": f"{_ym_label(ym_from)}~{_ym_label(ym_to)}",
+            "base_month": _ym_label(ym_from) if ym_from == ym_to else f"{_ym_label(ym_from)}~{_ym_label(ym_to)}",
         }
 
 
@@ -165,4 +180,7 @@ def load_fixtures(store: DealStore, folder: Path) -> int:
     total = 0
     for path in sorted(Path(folder).glob("trade_*.xml")):
         total += store.ingest_xml(path.read_text(encoding="utf-8"), batch_id=f"fixture:{path.stem}")
+        parts = path.stem.split("_")          # trade_<시군구>_<YYYYMM>[_접미사]
+        if len(parts) >= 3:
+            store.mark_collected(parts[1], parts[2])
     return total

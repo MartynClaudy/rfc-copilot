@@ -39,6 +39,7 @@ class Toolbox:
     allowed: set[str] | None = None   # 레지스트리의 에이전트 tools(GR-07). None 이면 계약된 도구 전체
     reporter: object | None = None    # 지역 비교 보고서 실행기(services.report) — 없으면 region_report 는 빠진다
     stats: object | None = None       # R-ONE 지수 저장소(services.facts.stats) — 없으면 stat_facts 는 빠진다
+    lookback: object | None = None    # 마지막 거래 역산(services.facts.lookback) — 없으면 deal_lookback 은 빠진다
 
     def names(self) -> set[str]:
         """허용된 도구 이름 = 계약된 도구 ∩ 준비된 도구 ∩ 레지스트리 허용목록."""
@@ -49,12 +50,16 @@ class Toolbox:
             ready.discard("region_report")
         if self.stats is None:
             ready.discard("stat_facts")
+        if self.lookback is None:
+            ready.discard("deal_lookback")
         return ready if self.allowed is None else ready & set(self.allowed)
 
     def call(self, name: str, args: dict) -> dict:
         """도구를 실행한다. 허용목록 검사는 루프가 먼저 한다."""
         if name == "deal_facts":
             return self.store.deal_facts(**args)
+        if name == "deal_lookback" and self.lookback is not None:
+            return self.lookback.deal_lookback(**args)
         if name == "stat_facts" and self.stats is not None:
             return self.stats.stat_facts(**args)
         if name == "region_report" and self.reporter is not None:
@@ -118,6 +123,12 @@ def run_turn(question: str, model, toolbox: Toolbox, on_event: Callable[[dict], 
         if name == "deal_facts":
             facts = result
             summary = f"{result['count']}건 조회"
+        elif name == "deal_lookback":
+            if result.get("found"):
+                facts = result["facts"]          # 답의 숫자 원천 = 찾은 달의 deal_facts(AC-66)
+                summary = f"{result['months_searched']}개월 거슬러 조회 · 마지막 거래 {facts['base_month']}"
+            else:
+                summary = f"{result['months_searched']}개월 거슬러 조회 · 거래 없음"
         elif name == "stat_facts":
             stat = result
             summary = "지수 데이터 없음" if result.get("no_data") else f"지수 {len(result['values'])}개월 조회"
@@ -132,7 +143,8 @@ def run_turn(question: str, model, toolbox: Toolbox, on_event: Callable[[dict], 
         return result
 
     for i in range(1, MAX_ITERS + 1):
-        reply = model.complete(messages, TOOL_SPECS, sensitivity=gate.sensitivity)
+        allowed_specs = [s for s in TOOL_SPECS if s["name"] in toolbox.names()]   # 모델에는 쓸 수 있는 도구만 보인다
+        reply = model.complete(messages, allowed_specs, sensitivity=gate.sensitivity)
         if reply.stop_reason == "tool_use":
             for call in reply.tool_calls:
                 if call.name not in toolbox.names():

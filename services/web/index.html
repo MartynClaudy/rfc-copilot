@@ -217,9 +217,13 @@ if (alertParam) subscribe(alertParam);
   try {
     const r = await (await fetch('/v1/readyz')).json();
     const m = r.stats && r.stats.mode;
+    const tm = r.trades_state && r.trades_state.mode;
     const note = document.getElementById('data-note');
-    if (m === 'live') note.textContent = '실거래는 시험용 가상 데이터, 아파트 매매가격지수는 한국부동산원 R-ONE 실데이터입니다'
-      + (r.stats.sync_state === 'ready' ? '.' : ' (수집 중 — 잠시 후 다시 물어봐 주세요).');
+    const syncing = (m === 'live' && r.stats.sync_state !== 'ready') || (tm === 'live' && r.trades_state.sync_state !== 'ready');
+    const trade = tm === 'live' ? '실거래는 국토교통부 실거래가 공개자료(서울 25개 구 최근 3개월 + 질문 시 과거 조회)' : '실거래는 시험용 가상 데이터';
+    const index = m === 'live' ? '아파트 매매가격지수는 한국부동산원 R-ONE 실데이터' : (m === 'fixture' ? '지수도 시험용 가상 데이터' : '');
+    if (tm === 'live' || m === 'live') note.textContent = [trade, index].filter(Boolean).join(', ') + '입니다'
+      + (syncing ? ' (수집 중 — 잠시 후 다시 물어봐 주세요).' : '.');
     else if (m === 'fixture') note.textContent = '로컬 시연 서버는 시험용 가상 데이터를 씁니다(실거래·지수 모두 실제 값이 아님).';
   } catch (e) { /* 안내 문구만 못 바꿀 뿐 화면은 그대로 쓴다 */ }
 })();

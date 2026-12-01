@@ -19,12 +19,14 @@
       "model_tier": "reasoning",
       "tools": [
         "deal_facts",
+        "deal_lookback",
         "stat_facts",
         "rag_search",
         "region_report"
       ],
       "tools_reviewed": [
         "deal_facts",
+        "deal_lookback",
         "stat_facts",
         "rag_search",
         "region_report"

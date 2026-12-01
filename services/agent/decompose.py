@@ -48,6 +48,7 @@ class AmbiguousDong:
 
     name: str
     district_labels: list[str]
+    level: str = "dong"      # dong: 동명이동(구를 물음) · sgg: 동명 시군구(시도를 물음 — AC-67)
 
 
 @lru_cache(maxsize=1)
@@ -87,7 +88,7 @@ def decompose(question: str, today: dt.date, dong_index: dict[str, list[str]] | 
     index = dong_index or {}
     umd = max((name for name in index if name in question), key=len, default="")
     if not umd:
-        return None
+        return _district_only(question, today)      # AC-67: 법정동 없이 구만 있는 시세 질문
     candidates = index[umd]
     named = [cd for cd in candidates if sgg_table().get(cd, ("", ""))[1] in question]
     if len(named) == 1:
@@ -111,8 +112,21 @@ def _query(question: str, today: dt.date, lawd_cd: str, umd: str) -> PriceQuery:
     ym_from, ym_to = recent_window(today)
     kind, kind_label = ("rent", "전월세") if re.search(r"전세|월세", question) else ("trade", "매매")
     return PriceQuery(lawd_cd, umd, ym_from, ym_to, kind, area_min, area_max,
-                      region_label=f"{district_label(lawd_cd)} {umd}", area_label=area_label,
+                      region_label=f"{district_label(lawd_cd)} {umd}".strip(), area_label=area_label,
                       kind_label=kind_label)
+
+
+def _district_only(question: str, today: dt.date):
+    """법정동이 없으면 시군구 이름으로 구 전체를 조회한다(umd 빈 값). 시도 없이 여러 시도에 있는 이름이면 되묻는다."""
+    sido_named = [full for full, short in SIDO_SHORT.items() if short in question or full in question]
+    matched = {sgg for _, sgg in sgg_table().values() if sgg in question}
+    matched = {n for n in matched if not any(n != m and n in m for m in matched)}   # '강남구' 안의 '남구' 제외
+    hits = [cd for cd, (sido, sgg) in sgg_table().items() if sgg in matched and (not sido_named or sido in sido_named)]
+    if len(hits) == 1:
+        return _query(question, today, hits[0], "")
+    if len(hits) > 1 and len(matched) == 1:
+        return AmbiguousDong(next(iter(matched)), [district_label(cd) for cd in sorted(hits)], level="sgg")
+    return None
 
 
 def decompose_many(question: str, today: dt.date, dong_index: dict[str, list[str]] | None = None) -> list:

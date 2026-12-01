@@ -65,3 +65,29 @@ def compose_index_answer(stat: dict, region_label: str, fetched: dt.date) -> str
         lines.append(f"{STALE_MARK} {int(latest['ym'][:4])}년 {int(latest['ym'][4:])}월 기준으로 2개월 넘게 지났습니다 — "
                      "최근 변화가 아직 반영되지 않았을 수 있습니다.")
     return "\n".join(lines)
+
+
+def compose_lookback_answer(lb: dict, region_label: str, area_label: str, kind_label: str, window_label: str,
+                            fetched: dt.date) -> str:
+    """역산 조회 결과로 답한다(AC-66·AC-17). 찾으면 최근 창 0건 + 마지막 거래 달 요약, 못 찾으면 데이터 없음 + 거슬러 본 범위."""
+    if not lb.get("found"):
+        span = f"{_ym(lb.get('searched_to') or '')}~{_ym(lb.get('searched_from') or '')}" if lb.get("searched_to") else ""
+        why = f" 조회가 중단돼({lb['stopped']}) 일부만 확인했습니다." if lb.get("stopped") else ""
+        return (f"{NO_DATA_TEXT} ({region_label} 아파트 {area_label} {kind_label}, {window_label})\n"
+                f"최근 {lb.get('months_searched', 0)}개월({span})까지 거슬러 확인했지만 거래가 없었습니다.{why}\n"
+                "면적 조건을 빼거나 이웃 법정동·구로 다시 물어봐 주세요.")
+    f = lb["facts"]
+    body = (f"{region_label} 아파트 {area_label} {kind_label} 실거래는 {window_label} 동안 없습니다. "
+            f"가장 최근 거래는 {f['base_month']} {f['count']}건이고, 중위 {format_won(f['median_won'])}"
+            f"(최저 {format_won(f['min_won'])}, 최고 {format_won(f['max_won'])})입니다.")
+    if f.get("cancelled_count"):
+        body += f" 같은 달 해제된 거래 {f['cancelled_count']}건은 집계에서 뺐습니다."
+    source = f"출처: {f['source']}, 기준월 {f['base_month']}, 조회일 {fetched.isoformat()}"
+    ym = f["query"]["ym_from"]
+    ago = (fetched.year * 12 + fetched.month) - (int(ym[:4]) * 12 + int(ym[4:]))   # 오늘 기준(거슬러 본 개월 수가 아님)
+    return "\n".join([body, source, f"※ 마지막 거래는 {ago}개월 전 자료라 지금 시세와 다를 수 있습니다.", RECENCY_NOTICE])
+
+
+def _ym(ym: str) -> str:
+    """YYYYMM → 'YYYY년 M월'."""
+    return f"{int(ym[:4])}년 {int(ym[4:])}월" if len(ym) == 6 else ym

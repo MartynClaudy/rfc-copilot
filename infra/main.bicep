@@ -73,6 +73,9 @@ param runnerSshPublicKey string = ''
 @description('R-ONE 인증키가 든 Key Vault 비밀 이름. 비우면 앱 설정을 만들지 않는다(지수 소스 꺼짐 — AC-63)')
 param roneKeySecretName string = ''
 
+@description('실거래가(공공데이터포털) 인증키가 든 Key Vault 비밀 이름. 비우면 앱은 가상 픽스처로 동작(결정 X13)')
+param molitKeySecretName string = ''
+
 // ── 데이터 ─────────────────────────────────────────────────────────
 @description('PostgreSQL 생성 여부(결정 X11 — koreacentral SkuNotAvailable, 리전 접근 대기)')
 param enablePostgres bool = true
@@ -323,6 +326,8 @@ module app 'modules/app.bicep' = {
     // 비밀 값은 Key Vault 참조(@Microsoft.KeyVault)로만 — App Service 가 관리 ID(keyVaultReferenceIdentity)로 VNet·PE 를 거쳐 읽는다
     endpointSettings: union(empty(roneKeySecretName) ? {} : {
       RONE_API_KEY: '@Microsoft.KeyVault(SecretUri=${security.outputs.uri}secrets/${roneKeySecretName}/)'
+    }, empty(molitKeySecretName) ? {} : {
+      DATA_GO_KR_API_KEY: '@Microsoft.KeyVault(SecretUri=${security.outputs.uri}secrets/${molitKeySecretName}/)'
     }, {
       AZURE_OPENAI_ENDPOINT: ai.outputs.openAiEndpoint
       AI_GATEWAY_URL: enableApim ? gateway!.outputs.gatewayUrl : ''

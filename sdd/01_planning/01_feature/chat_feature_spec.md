@@ -22,6 +22,7 @@
 - **AC-51** (Unwanted) RFC-F001 If a legal-dong name exists in 2 or more districts and the question names no district, then the chat agent shall ask which district is meant and return 0 numbers.
 - **AC-52** (Event) RFC-F011 When a user posts a valid subscription to /v1/alerts/subscriptions, the chat-api shall answer HTTP 201 with 1 subscription id, and shall answer 400 invalid_request for a region code that is not 5 digits.
 - **AC-53** (Event) RFC-F011 When the latest monthly median of a subscribed district changes by the threshold percent or more against the previous month, the alert worker shall create exactly 1 alert whose before and after medians equal the deal_facts results.
+- **AC-67** (Event) RFC-F001 When a price question names a district (시군구) but no legal-dong, the decomposer shall query the whole district with an empty legal-dong, and shall ask back with 0 numbers if that district name exists in 2 or more provinces without a province name.
 
 ## Out of scope
 - 실제 LLM 품질 평가(정답도·근거성)는 P6 평가셋에서 판정
