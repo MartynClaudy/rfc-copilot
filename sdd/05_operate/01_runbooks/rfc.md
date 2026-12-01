@@ -9,13 +9,15 @@
 ## Delivery State
 | 환경 | 이미지 태그 / 에이전트 버전 | 배포 시각(UTC) | 배포자 | 검증 결과 |
 |---|---|---|---|---|
-| DEV | `chat-api:2787a5e`(DEV 이미지 — 다크 테마 + R-ONE 지수 실데이터) · 에이전트 버전 없음(FakeModel) — 이전 `5a9152a` 는 staging 슬롯(롤백용) | 2026-12-01 | 수동 배포(사람 계정 — CI 미사용, GitHub 원격 없음) | Key Vault 참조 `RONE_API_KEY` Resolved(uami) → staging readyz live·ready(297행, 실패 0) + 지수 실값 답 PASS → 스왑 → 운영 동일 PASS · 화면 SC-17 실값 PASS · staging·SCM 외부 403. 제외: APIM · 러너 · PostgreSQL(X11) · Redis(X10). 실거래는 가상 데이터 |
+| DEV | `chat-api:11eb655`(DEV 이미지 — 실거래·R-ONE 실데이터, 0건 역산 deal_lookback) · 에이전트 버전 없음(FakeModel) — 이전 `2787a5e` 은 staging 슬롯(롤백용) | 2026-12-01 | 수동 배포(사람 계정 — CI 미사용, GitHub 원격 없음) | Key Vault 참조 `RONE_API_KEY`·`DATA_GO_KR_API_KEY` Resolved(두 슬롯) → staging 수집 ready(실거래 6,708건 · 지수 297행) + 구 단위·역산·지수 질문 판정 PASS → 자동 스왑 → 운영 동일 · 화면 SC-18 PASS · staging·SCM 외부 403. 제외: APIM · 러너 · PostgreSQL(X11) · Redis(X10). 저장소는 메모리(재시작 시 다시 수집) |
 | STG | 없음 | — | — | — |
 | PROD | 없음 | — | — | — |
 
 에이전트 버전: 레지스트리(`services/registry/agents.yaml`) AGT-01~09 모두 `eval.status = draft` → 릴리스 컨트롤러가 배포 0건으로 막는다(AC-45). 평가 하네스(P6) 결과로 approved 가 되기 전에는 어떤 버전도 운영에 올라가지 않는다.
 
 DEV 데모 배포(2026-12-01)는 아래 표준 절차가 아니라 예외 경로로 했다: GitHub 원격·러너·OIDC 주체가 없어 사람 계정으로 로컬 Docker 빌드 → ACR 을 현재 공인 IP /32 로만 몇 분 열어 푸시 → 즉시 `publicNetworkAccess Disabled`·IP 규칙 0 으로 복구(결정 X8 의 일회성 예외, 사용자 승인). 다음 배포부터는 표준 절차를 쓴다.
+
+이미지 푸시 주의(2026-12-01 실패 사례): ACR 방화벽 규칙은 추가 직후 바로 적용되지 않을 수 있다 — 로그인이 돼도 푸시가 "client with IP … is not allowed" 로 거부됐다. 푸시는 재시도하고 `az acr repository show --image "chat-api:$SHA"` 로 태그가 생긴 것을 확인한 뒤에만 슬롯에 지정한다(확인 없이 지정하면 staging 이 없는 이미지를 가리킨다).
 
 ## Deployment Procedure
 1. **main 병합**: PR 게이트(`.github/workflows/pr-gates.yml`) 전부 통과(RG-01·04·06·07·08 build·lint·14, 주석·증거·PROD 빌드).
@@ -39,7 +41,7 @@ DEV 데모 배포(2026-12-01)는 아래 표준 절차가 아니라 예외 경로
 ### 외부 원천 키 등록(Key Vault, 사람 승인 — 결정 X12)
 값은 IaC·저장소·명령줄에 두지 않는다. 볼트는 공용 접근이 꺼져 있어 ARM 관리 경로로 넣는다.
 1. 키를 사용자 환경변수로 등록(입력값은 명령 기록에 남지 않음): `[Environment]::SetEnvironmentVariable("RONE_API_KEY", (Read-Host "R-ONE 인증키"), "User")`
-2. `python -I -X utf8 infra/scripts/kv_put_secret.py rfc-dev-rg rone-api-key RONE_API_KEY` → `PASS … 응답에 값 포함 False · 키 앞4자****`
+2. `python -I -X utf8 infra/scripts/kv_put_secret.py rfc-dev-rg rone-api-key RONE_API_KEY` → `PASS … 응답에 값 포함 False · 키 앞4자****` (실거래가 키: `… molit-api-key DATA_GO_KR_API_KEY`, 파라미터 `molitKeySecretName`)
 3. Bicep 파라미터 `roneKeySecretName = 'rone-api-key'`(dev 기본값)로 배포 — **현재 운영 이미지 태그를 `chatApiImage` 로 지정**(안 하면 이미지가 bootstrap 으로 돌아간다)
 4. 확인: `az rest --method get --url …/sites/$WEB/config/configreferences/appsettings/RONE_API_KEY?api-version=2023-12-01` → status `Resolved`(두 슬롯) · 앱 `/v1/readyz` → `stats.mode=live`, `sync_state=ready`
 5. 키를 바꿀 때: 1~2 를 다시 하고 앱을 재시작(참조는 최신 버전을 따른다). 키가 대화·캡처에 노출됐으면 원천 포털에서 재발급부터

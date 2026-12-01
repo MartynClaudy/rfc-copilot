@@ -37,7 +37,7 @@
 | **SC-15** | DEV 외부 접속 데모(배포 프로세스) | 운영 URL 접속 → SC-01·SC-13 질문 · staging 직접 접속 | 배포 → staging 스모크 → 스왑 후 운영 URL 이 인터넷에서 열리고 SC-01(기준일 기준 deal_facts 값)·SC-13(GR-04) 화면이 로컬과 같은 규칙으로 동작, staging·SCM 은 외부 403(X7) | AC-14·15·18·19·31·39·49 · RG-09 | S6 | **PASS** — [evidence/SC-15](../../04_verify/evidence/SC-15/review.md) |
 | **SC-16** | 다크 테마·한글 UTF-8 화면(디자인 회귀) | 초기 화면 · SC-01 · SC-13 질문 · `?alert=11680` | 짙은 블루 제목 바·다크 테마가 모든 상태에 적용, 한글 글꼴 정상, 숫자·문구는 SC-01·09·11·13 과 같음 | AC-14·15·18·39·49·52·19·31 | 테마 | **PASS** — [evidence/SC-16](../../04_verify/evidence/SC-16/review.md) |
 | **SC-17** | 지수 답(추세) | "강남구 아파트 매매가격지수 요즘 어때?" · "서울 …추이" · "…지수 오를까?" | `agent-chip`=stat_facts → 지수·전월 대비·기준시점(=100)·출처 "한국부동산원 R-ONE"·기준월·조회일, 원 가격 환산 0, 예측은 GR-04 | AC-59·60·61·19 | stats | **PASS** — [evidence/SC-17](../../04_verify/evidence/SC-17/review.md) |
-| SC-18 | 0건 → 마지막 거래 역산 · 구 단위 질문 — 계획 | "서울 금천구 아파트 요즘 매매가" · 최근 3개월 0건인 동 | 구 전체 조회, 0건이면 `deal_lookback` 칩 → "최근 3개월 거래 없음 — 마지막 거래 YYYY년 M월 N건, 중위 …" + 출처·기준월, 개별 거래 0 | AC-64·65·66·67 | X13 | 계획 |
+| **SC-18** | 0건 → 마지막 거래 역산 · 구 단위 질문 | "서울 금천구 아파트 요즘 매매가" · "금천구 시흥동 40평대 …" · "금천구 독산동 60평대 …" · "중구 …" | 구 전체 조회, 0건이면 `deal_lookback` → "…동안 없습니다. 가장 최근 거래는 YYYY년 M월 N건…" + 출처·기준월, 24개월에도 없으면 데이터 없음 + 범위, 동명 구 되묻기 | AC-64·65·66·67·17 | X13 | **PASS** — [evidence/SC-18](../../04_verify/evidence/SC-18/review.md) |
 
 화면 규약(`data-testid`)은 RFQ 리테일 챗봇 `ChatView.vue`를 따릅니다: `msg-list[data-stream-state=streaming|done|error|idle]` · `agent-chip[data-agent-node]` · `msg-assistant[data-done]` · `msg-text` · `citations` · `citation-chip[data-kind]` · `stream-done` · `chat-error[role=alert]` · `chat-input`(maxlength 4000) · `chat-send` · (RFC 추가) `guide` · `guide-district` · `guide-dong` · `guide-example` · `alert-subscribe` · `alert-box` · `alert-item`.
 
@@ -70,4 +70,4 @@
 
 ## 4. AC ↔ 시험 추적
 
-표를 손으로 적지 않습니다. 현재 상태는 `python sdd/99_toolchain/01_automation/trace_lint.py`가 정본입니다(2026-12-01 stats 후: AC 63 · covered 63 · pending 0 · 고아 0). 게이트 RG-01~14 판정은 `04_verify/gates_status.md`.
+표를 손으로 적지 않습니다. 현재 상태는 `python sdd/99_toolchain/01_automation/trace_lint.py`가 정본입니다(2026-12-01 X13 후: AC 67 · covered 67 · pending 0 · 고아 0). 게이트 RG-01~14 판정은 `04_verify/gates_status.md`.

@@ -3,7 +3,7 @@
 지금의 구현 상태(current-state). 실행 로그 금지. 서술 순서: Absorbed Planning → entry → router → leaf → modules → behavior.
 
 - **Absorbed Planning**: 슬라이스 S1~S6(시세 1턴·수집·하이브리드 검색·정책 Q&A·대화·보고서·알림·운영 배포 골격)이 구현됐다. 구현 AC 는 `trace_lint.py` covered 목록이 정본이다.
-- **entry**: `python -m services.api.server --port 8787 --today 2026-11-30` → `GET /`(채팅 화면 `services/web/index.html`), `POST /v1/chat/stream`(SSE, 대화 계층 경유), `GET /v1/healthz`, `GET /v1/readyz`, `GET /v1/guide`, `POST /v1/alerts/subscriptions`, `GET /v1/alerts`
+- **entry**: `python -m services.api.server --port 8787 --today 2026-11-30` → `GET /`(채팅 화면 `services/web/index.html`), `POST /v1/chat/stream`(SSE, 대화 계층 경유), `GET /v1/healthz`, `GET /v1/readyz`(실거래·지수 데이터 모드·수집 상태), `GET /v1/guide`, `POST /v1/alerts/subscriptions`, `GET /v1/alerts`
 - **router**: `services/router/router.py` + `routing_rules.yaml`(v3, JSON 문법 YAML) — 민감 요청 자체 호스팅만·예산 강등·429/5xx 장애조치 ≤ 3. `RoutedModel` 이 L0 정책 프롬프트(`prompts/chat-agent@1.0.0.md`)를 붙여 루프에 잇는다. 로컬 서버는 아직 결정적 `FakeModel` 을 쓴다(실제 모델 백엔드는 P7).
 - **leaf / modules**:
   - `services/common/` — 정합 규칙(`units.py` 금액·평·표기), 출처 레지스트리(`sources.py`)
@@ -16,6 +16,7 @@
   - `services/alert/alerts.py` — 구독(5자리·기준 %)·전월 대비 월 중위 변동 알림
   - `services/rag/` — 지역 색인(구체성)·토크나이저·BM25(k1 1.2·b 0.4·필드 가중치)·해시 임베딩(hash-ngram-256)·RRF(k 60)·리랭커·`rag_search`(도구 등록)
   - `services/facts/` — `store.py`(sqlite 정형 저장소·upsert·deal_facts, SELECT + LIMIT 만), `stats.py`(R-ONE 지수 stat_facts — 자연키·개정 이력·격리·최신성, 같은 연결), `verify.py`(숫자·출처 대조 + 지수 소수·% 대조), `policy.py`(답변 문장·데이터 없음·최신성 고지·지수 답·숫자 조사)
+  - `services/facts/lookback.py` — 마지막 거래 역산(deal_lookback: 최근 창 0건이면 같은 조건으로 최대 24개월 거슬러, 미수집 달만 API 1회 · 수집 기록 collected_months · 중단 코드에서 멈춤, 개별 거래 미반환 — X13)
   - `services/ingest/rone.py` — R-ONE 수집기(호스트 고정·본문 JSON 해석·INFO-200 빈 결과·ERROR-290 중단·ERROR-300 재시도 0·일시 오류 ≤ 2·일 1,000회·키·URL 비노출) · `services/common/regions.py`(시도 약칭표·R-ONE 분류 → 법정 시군구 코드, 모호하면 격리)
   - `services/guard/guard.py` — L1(GR-01 길이·02 주입·03 PII 마스킹·04 금지 주제)·L3(GR-08 스키마·09 SQL)·L4(GR-13 출력 PII)·GR-18 민감 표시, 6필드 구조화 에러
   - `services/agent/` — `decompose.py`(질의 분해), `fake_model.py`, `guide.py`, `loop.py`(L1 연결·L3 GR-07~09·L5 한도·L4 GR-11 재검색 1회 후 기권·GR-12·GR-13)
