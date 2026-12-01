@@ -12,8 +12,8 @@
 | AI | AI 모델·프롬프트·설정 | 6 | 2 | 3 | 1 | 12 |
 | DAT | 데이터 원천·참조 데이터 | 2 | 3 | 4 | 7 | 16 |
 | PLT | 클라우드·외부 서비스 | 0 | 20 | 1 | 0 | 21 |
-| DEV | 개발·검증·전달 도구 | 11 | 8 | 0 | 0 | 19 |
-| **계** | | **34** | **43** | **8** | **10** | **95** |
+| DEV | 개발·검증·전달 도구 | 13 | 8 | 0 | 0 | 21 |
+| **계** | | **36** | **43** | **8** | **10** | **97** |
 
 ## 2. 역할 × 층 (구성요소 수, 금지 포함)
 
@@ -21,7 +21,7 @@
 |---|---|---|---|---|---|---|---|---|---|
 | `orchestrator` | 오케스트레이터(메인 세션) | PM | 0 | 0 | 0 | 0 | 0 | 6 | `CLAUDE.md`, `README.md`, `.agentic-dev/`, `.claude/`, `.mcp.json`, `.gitignore`, `.gitattributes`, `.editorconfig`, `.env.example`, `sdd/00_sources/`, `sdd/01_planning/`, `sdd/02_plan/`, `sdd/03_build/`, `sdd/99_toolchain/` |
 | `architect` | 설계 정본·SBOM 관리자 | 아키텍트 | 0 | 1 | 0 | 0 | 0 | 0 | `sdd/01_planning/03_architecture/`, `sdd/01_planning/05_api/`, `sdd/01_planning/08_nonfunctional/`, `sdd/01_planning/09_security/`, `sdd/03_build/sbom/` |
-| `data-dev` | 데이터 원천·수집 개발자 | 데이터 | 3 | 0 | 0 | 16 | 3 | 0 | `services/ingest/`, `services/common/sources.py`, `sdd/01_planning/04_data/source_assessment.md`, `sdd/01_planning/07_integration/` |
+| `data-dev` | 데이터 원천·수집 개발자 | 데이터 | 3 | 0 | 0 | 16 | 3 | 2 | `services/ingest/`, `proof/rone_live_check.py`, `proof/molit_live_check.py`, `services/common/sources.py`, `sdd/01_planning/04_data/source_assessment.md`, `sdd/01_planning/07_integration/` |
 | `db-dev` | 정형 저장소·정합 규칙 개발자 | 데이터 | 3 | 1 | 0 | 0 | 0 | 1 | `services/common/`, `services/facts/`, `db/`, `sdd/01_planning/04_data/` |
 | `ai-dev` | LLM·RAG·가드레일·에이전트 런타임 개발자 | AI | 7 | 3 | 12 | 0 | 0 | 1 | `services/rag/`, `services/guard/`, `services/agent/`, `services/router/`, `services/registry/`, `services/report/`, `prompts/` |
 | `backend-dev` | API·채널 개발자 | BE·인프라 | 5 | 4 | 0 | 0 | 0 | 0 | `services/__init__.py`, `services/api/`, `services/alert/`, `services/telemetry/`, `services/web/`, `sdd/01_planning/02_screen/` |
@@ -133,6 +133,8 @@
 | DEV-07 | 평가 하네스 evals/(골든셋·레드팀·run_eval) | RC-11 | — | RFC 팀 | LicenseRef-internal | present | `test-dev` | P6-S1·S2 | — |
 | DEV-08 | FakeModel(대본형 결정적 모델 스텁) | — | — | RFC 팀 | LicenseRef-internal | planned | `ai-dev` | P5-S2 | — |
 | DEV-09 | 스모크 proof/smoke_dev.py(healthz·SSE 첫 이벤트) | RG-09 | — | RFC 팀 | LicenseRef-internal | present | `infra-dev` | P7-S2 | — |
+| DEV-20 | R-ONE 실제 쿼리 검증 proof/rone_live_check.py(키 없는 샘플 모드·오류 코드) | D8 | — | RFC 팀 | LicenseRef-internal | present | `data-dev` | P4-S1 | — |
+| DEV-21 | 실거래가 실제 엔드포인트·키 검증 proof/molit_live_check.py(전월세·매매·인증 오류) | D4 | — | RFC 팀 | LicenseRef-internal | present | `data-dev` | P4-S1 | — |
 | DEV-10 | GitHub · Actions 워크플로(PR 게이트·릴리스·카나리) | RX-03·RC-16 | — | GitHub | GitHub 서비스 약관 | present | `infra-dev` | P7-S2 | — |
 | DEV-11 | IaC infra/(main.bicep·modules·bicepparam) | RI-01~16 | — | RFC 팀 | LicenseRef-internal | present | `infra-dev` | P7-S1 | — |
 | DEV-12 | Azure CLI · Bicep · azd | — | — | Microsoft | MIT | planned | `infra-dev` | P7 | — |

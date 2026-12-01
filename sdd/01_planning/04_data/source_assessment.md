@@ -53,7 +53,7 @@ python: lawd_sgg.csv(269) ↔ sgg_codes.csv(269) 코드·이름 비교
 |---|---|---|---|---|
 | 정책브리핑 `www.korea.kr` 보도자료 | `User-Agent: *` · `Allow: /` | 샘플 1건에 **제1유형(출처표시)** 표시와 기계 판독 표식 `open_type_01` | — | **사용(조건부)**: 문서마다 제1유형일 때만 색인 |
 | 국토교통부 `www.molit.go.kr` | `/robots.txt`가 **307을 반복** → 크롤러 정책상 전체 금지 | 확인 불가 | 국토부 보도자료는 정책브리핑에도 실림 | **크롤링 불가** → korea.kr 경유 |
-| 한국부동산원 `www.reb.or.kr` | `/r-one/statistics/` 등 Disallow | 확인 안 함 | R-ONE 통계 Open API(D8 승인 대기) | **크롤링 불가**(통계) / 보고서 본문은 보류 |
+| 한국부동산원 `www.reb.or.kr` | `/r-one/statistics/` 등 Disallow | 확인 안 함 | R-ONE 통계 Open API(D8 승인 대기 — 키 없는 호출은 샘플 모드, `07_integration` §2.1) | **크롤링 불가**(통계) / 보고서 본문은 보류 |
 | 금융위원회 `www.fsc.go.kr` | `User-agent: *` · `Allow: /` | 목록·샘플 본문에 **유형 표시 없음**(kogl 사이트 링크만) | — | **보류**: 유형 확인 전에는 색인 금지 |
 | 국가법령정보 `www.law.go.kr` | `Allow: /` | 법령 본문은 저작권 보호 대상이 아님(저작권법 제7조, PPT 33장) | 국가법령정보 Open API(PPT 37장) | **크롤링 대신 API**(P2-S4) |
 | 포털 뉴스·네이버 부동산·한방 | — | — | — | **불가**(D1·PPT 27장) |

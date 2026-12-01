@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:763f5032-27c6-5bc9-93af-16e8f5d488f6",
+  "serialNumber": "urn:uuid:556e577a-b9b1-5112-8348-f0ec52957129",
   "version": 1,
   "metadata": {
     "tools": {
@@ -2950,7 +2950,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "6c8e2cc76808c7500a8bea559ae17aad4f23be1a148227e6913cf316e4605073"
+          "content": "b972353528f2e57b75a7d94c6584465805157b3226ba3248c2edb418138d6211"
         }
       ],
       "properties": [
@@ -3132,6 +3132,110 @@
         {
           "name": "rfc:paths",
           "value": "proof/smoke_dev.py"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "DEV-20",
+      "name": "R-ONE 실제 쿼리 검증 proof/rone_live_check.py(키 없는 샘플 모드·오류 코드)",
+      "supplier": {
+        "name": "RFC 팀"
+      },
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "1dc5d756223d2297b355f67f31a77d62fd5890ec79f7ea71e28218a77e271c3a"
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DEV"
+        },
+        {
+          "name": "rfc:status",
+          "value": "present"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "data-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P4-S1"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "07_integration §2.1"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "D8"
+        },
+        {
+          "name": "rfc:paths",
+          "value": "proof/rone_live_check.py"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "bom-ref": "DEV-21",
+      "name": "실거래가 실제 엔드포인트·키 검증 proof/molit_live_check.py(전월세·매매·인증 오류)",
+      "supplier": {
+        "name": "RFC 팀"
+      },
+      "scope": "excluded",
+      "licenses": [
+        {
+          "license": {
+            "name": "LicenseRef-internal"
+          }
+        }
+      ],
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "deb6e77e71497c3b7de403e820e7ecb6ea0c074c31b4868a9b217adad1f1d865"
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "DEV"
+        },
+        {
+          "name": "rfc:status",
+          "value": "present"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "data-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P4-S1"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "07_integration §1"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "D4"
+        },
+        {
+          "name": "rfc:paths",
+          "value": "proof/molit_live_check.py"
         }
       ]
     },

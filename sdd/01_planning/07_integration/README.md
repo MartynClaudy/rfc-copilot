@@ -16,6 +16,18 @@
 | 선택 인자 | `pageNo` · `numOfRows`(1000) |
 | 응답 | XML. `DOCTYPE`·`ENTITY` 선언이 있으면 응답 전체 거부(파서) |
 | 오퍼레이션 이름 | 엔드포인트만 부르면 오류 12 — 오퍼레이션 이름까지 붙인다 |
+| 인증 오류 형식 | 일반 응답(`header/resultCode`)과 다른 `OpenAPI_ServiceResponse/cmmMsgHeader`(`returnReasonCode` 30 = 등록되지 않은 서비스키) — 둘 다 구분해 처리 |
+
+### 실제 호출 검증(2026-12-01, `proof/molit_live_check.py`)
+
+| 판정 | 결과 |
+|---|---|
+| 전월세(LAWD_CD 11680 · DEAL_YMD 202510) | `000` · totalCount 2,073 · 필드 deposit·monthlyRent·excluUseAr·umdNm·dealYear·dealMonth 있음 |
+| 매매(같은 키) | `000` · totalCount 311 — 이 키는 매매·전월세 모두 승인 |
+| 잘못된 키 | `cmmMsgHeader` 30(등록되지 않은 서비스키) |
+| 수집기 → 정규화 → `deal_facts`(실데이터) | 1회 호출(numOfRows 1000) 311행 적재 · 실패 0. 강남구 전체 284건(해제 25 · 토지임대부 2 제외) · 중위 23억 원 · 최저 2억 5,000만 원 · 최고 115억 원, 개포동 30평대 2건 · 중위 41억 원 — 원본 XML 독립 계산과 일치. 원본 파일에 키 없음 |
+
+키는 사용자 환경변수 `DATA_GO_KR_API_KEY`(Windows 사용자 환경변수 포함)에서만 읽었고 출력은 앞 4자 + `****` 뿐이다. 실데이터 원본은 저장소에 남기지 않았다(검증 후 삭제). 재실행: `python proof/molit_live_check.py [--lawd 11680 --ym 202510]` — 키가 없으면 NOT RUN(exit 2).
 
 ### 결과 코드 처리 (정본 — 구현: `services/ingest/parser.py`, `collector.py`)
 
@@ -52,10 +64,25 @@
 | ID | 대상 | 상태 | 비고 |
 |---|---|---|---|
 | RIF-D02 | 정책 원천 — 정책브리핑 보도자료(공공누리 제1유형) | 슬라이스 S4 | `04_data/source_assessment.md` · `services/common/sources.py` |
-| — | 한국부동산원 R-ONE 통계 Open API | 결정 D8(인증키 승인 대기) | 통계 카드 |
+| — | 한국부동산원 R-ONE 통계 Open API | 결정 D8(인증키 승인 대기) — 실제 호출 검증은 §2.1 | 통계 카드 |
 | — | 국가법령정보 Open API | 결정 D9(법령 미승인) | 크롤링 대신 API |
 | RIF-D03 | 배포(OIDC 연합) | 슬라이스 S6 | |
 | RIF-D04 | 알림 발송 | 슬라이스 S5 | |
+
+### 2.1 한국부동산원 R-ONE 통계 Open API — 실제 호출 검증(2026-12-01, `proof/rone_live_check.py`)
+
+참조 주소 `/r-one/portal/openapi/selectServicePage.do` 는 비브라우저 요청에 '페이지를 찾을 수 없음'을 돌려줘, 문서 대신 실제 엔드포인트로 확인했다.
+
+| 항목 | 값(실제 응답) |
+|---|---|
+| 호스트·경로 | `https://www.reb.or.kr/r-one/openapi/` + `SttsApiTbl.do`(통계표 목록) · `SttsApiTblItm.do`(항목·분류, `STATBL_ID` 필수) · `SttsApiTblData.do`(데이터) |
+| 공통 인자 | `KEY`(인증키) · `Type=json` · `pIndex` · `pSize` |
+| 데이터 인자 | `STATBL_ID` · `DTACYCLE_CD`(MM 등) · `WRTTIME_IDTFR_ID`(시점 YYYYMM) 또는 `START_WRTTIME`~`END_WRTTIME` · `CLS_ID`(지역 분류, 예 500001 전국) |
+| 응답 | JSON 이지만 `Content-Type: text/html` — 헤더를 믿지 말고 본문을 JSON 으로 해석. 성공 `{엔드포인트: [{head:[{list_total_count},{RESULT}]}, {row:[…]}]}`, 실패 `{RESULT:{CODE,MESSAGE}}` |
+| 데이터 행 필드 | STATBL_ID · DTACYCLE_CD · WRTTIME_IDTFR_ID · WRTTIME_DESC · CLS_ID · CLS_NM · CLS_FULLNM(예 "부산>중구>영주동") · ITM_ID · ITM_NM · DTA_VAL · UI_NM · GRP_* |
+| 결과 코드 | `INFO-000` 정상 · `INFO-200` 데이터 없음(빈 결과 — 접근 실패와 구분) · `ERROR-300` 필수 값 누락 · `ERROR-290` 인증키 유효하지 않음 |
+| 키 없는 호출 | **샘플 모드**: 요청당 5행, `pIndex` 무시(통계표 목록은 항상 같은 5개 — 지가지수). 그래서 아파트 매매가격지수는 키 없이 찾을 수도 조회할 수도 없다 → D8(인증키) 필요 |
+| 검증 결과(키 없음) | 통계표 770개 · 항목 조회 · 전국 2025년 9월 지가지수 1건 · 9개월 기간 조회 · 오류 코드 3종 = PASS 8 · 아파트 매매가격지수 NOT RUN |
 
 ## 3. 오류 분류와 복구 (PPT 57장)
 

@@ -25,7 +25,7 @@
       "title": "데이터 원천·수집 개발자",
       "raci": "데이터",
       "model": "sonnet",
-      "owns": ["services/ingest/", "services/common/sources.py", "sdd/01_planning/04_data/source_assessment.md", "sdd/01_planning/07_integration/"]
+      "owns": ["services/ingest/", "proof/rone_live_check.py", "proof/molit_live_check.py", "services/common/sources.py", "sdd/01_planning/04_data/source_assessment.md", "sdd/01_planning/07_integration/"]
     },
     "db-dev": {
       "kind": "agent",
@@ -184,6 +184,8 @@
      "ported_from": ["C:/dev/RFC-chatbot/RFQ/app/eval/ — 골든셋 JSONL 스키마·gate_config 방식"]},
     {"id": "DEV-08", "layer": "DEV", "name": "FakeModel(대본형 결정적 모델 스텁)", "rc": "", "version": "", "supplier": "RFC 팀", "license": "LicenseRef-internal", "status": "planned", "owner": "ai-dev", "stage": "P5-S2", "sdd_ref": "CLAUDE.md 코드 규칙"},
     {"id": "DEV-09", "layer": "DEV", "name": "스모크 proof/smoke_dev.py(healthz·SSE 첫 이벤트)", "rc": "RG-09", "version": "", "supplier": "RFC 팀", "license": "LicenseRef-internal", "status": "present", "owner": "infra-dev", "stage": "P7-S2", "sdd_ref": "PPT 60장", "paths": ["proof/smoke_dev.py"]},
+    {"id": "DEV-20", "layer": "DEV", "name": "R-ONE 실제 쿼리 검증 proof/rone_live_check.py(키 없는 샘플 모드·오류 코드)", "rc": "D8", "version": "", "supplier": "RFC 팀", "license": "LicenseRef-internal", "status": "present", "owner": "data-dev", "stage": "P4-S1", "sdd_ref": "07_integration §2.1", "paths": ["proof/rone_live_check.py"]},
+    {"id": "DEV-21", "layer": "DEV", "name": "실거래가 실제 엔드포인트·키 검증 proof/molit_live_check.py(전월세·매매·인증 오류)", "rc": "D4", "version": "", "supplier": "RFC 팀", "license": "LicenseRef-internal", "status": "present", "owner": "data-dev", "stage": "P4-S1", "sdd_ref": "07_integration §1", "paths": ["proof/molit_live_check.py"]},
     {"id": "DEV-10", "layer": "DEV", "name": "GitHub · Actions 워크플로(PR 게이트·릴리스·카나리)", "rc": "RX-03·RC-16", "version": "", "supplier": "GitHub", "license": "GitHub 서비스 약관", "status": "present", "owner": "infra-dev", "stage": "P7-S2", "sdd_ref": "RSD-12", "paths": [".github/"]},
     {"id": "DEV-11", "layer": "DEV", "name": "IaC infra/(main.bicep·modules·bicepparam)", "rc": "RI-01~16", "version": "", "supplier": "RFC 팀", "license": "LicenseRef-internal", "status": "present", "owner": "infra-dev", "stage": "P7-S1", "sdd_ref": "06_iac · RG-08", "paths": ["infra/"]},
     {"id": "DEV-12", "layer": "DEV", "name": "Azure CLI · Bicep · azd", "rc": "", "version": "", "supplier": "Microsoft", "license": "MIT", "status": "planned", "owner": "infra-dev", "stage": "P7", "sdd_ref": "06_iac"},
