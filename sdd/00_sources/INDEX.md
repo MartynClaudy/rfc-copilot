@@ -13,3 +13,5 @@
 | [reference/lawd_sgg.csv](reference/lawd_sgg.csv) | `C:\dev\웹크롤링에이전트\ea-intel-agent\infra\data\lawd_sgg.csv` — 시군구 코드 269행 + 상위시·일반구·생성일자(sgg_codes.csv와 코드·이름 일치) | 2026-11-28 | 공공 행정구역 코드 |
 
 - 개발 프롬프트·PPT 대조: `C:\dev\RFC-chatbot\prompt\` (01 대조표 · 02 프롬프트 · 03 대조 결과)
+
+> 공개 저장소 전환(2026-12-01): 원문 보존 규칙의 예외로, 개인정보만 마스킹했다 — 발표자 이름·개인 GitHub 계정 → `Martin Kim`. 그 밖의 원문 내용은 바꾸지 않았다.
