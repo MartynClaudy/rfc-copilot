@@ -131,7 +131,7 @@ def cmd_strip(src: Path, out: Path) -> list[str]:
         except SyntaxError as exc:
             errors.append(f"{target}: 제거 후 컴파일 실패 — {exc}")
     # .py 가 아닌 실행 자산(화면·도구 계약·레지스트리·라우팅 규칙)도 옮긴다 — 빠지면 PROD 가 돌지 않는다(S6 에서 발견).
-    # HTML 은 <!-- --> 주석을 지운다. JSON 형식 YAML·JSON 은 그대로(주석 문법이 없고 _note 는 데이터).
+    # HTML 은 <!-- --> 주석과 <style> 안의 CSS 주석(/* */)을 지운다. JSON 형식 YAML·JSON 은 그대로(주석 문법이 없고 _note 는 데이터).
     for p in sorted(src.rglob("*")):
         if not p.is_file() or p.suffix in (".py", ".pyc") or any(part in SKIP_DIRS for part in p.relative_to(src).parts):
             continue
@@ -147,9 +147,19 @@ def cmd_strip(src: Path, out: Path) -> list[str]:
 _HTML_COMMENT = re.compile(r"<!--.*?-->\s*", re.DOTALL)
 
 
+_STYLE_BLOCK = re.compile(r"(<style[^>]*>)(.*?)(</style>)", re.DOTALL | re.IGNORECASE)
+_CSS_COMMENT = re.compile(r"[ \t]*/\*.*?\*/", re.DOTALL)
+
+
 def strip_html_comments(html: str) -> str:
-    """HTML 주석(<!-- -->)을 지운다. 스크립트 안의 코드는 건드리지 않는다."""
-    return _HTML_COMMENT.sub("", html)
+    """HTML 주석(<!-- -->)과 <style> 안의 CSS 주석(/* */)을 지운다. 스크립트 안의 코드는 건드리지 않는다(다크 테마 도입 때 CSS 주석이 PROD 에 남던 것을 막음)."""
+    html = _HTML_COMMENT.sub("", html)
+    return _STYLE_BLOCK.sub(lambda m: m.group(1) + _CSS_COMMENT.sub("", m.group(2)) + m.group(3), html)
+
+
+def css_comment_left(html: str) -> bool:
+    """<style> 블록 안에 CSS 주석이 남았는지 본다(verify-stripped 용)."""
+    return any("/*" in m.group(2) for m in _STYLE_BLOCK.finditer(html))
 
 
 def cmd_verify_stripped(out: Path) -> list[str]:
@@ -163,8 +173,11 @@ def cmd_verify_stripped(out: Path) -> list[str]:
         if c or d:
             errors.append(f"{p.relative_to(out).as_posix()}: 주석 {c}개 · docstring {d}개 남음")
     for p in sorted(out.rglob("*.html")):
-        if "<!--" in p.read_text(encoding="utf-8"):
+        text = p.read_text(encoding="utf-8")
+        if "<!--" in text:
             errors.append(f"{p.relative_to(out).as_posix()}: HTML 주석이 남음")
+        if css_comment_left(text):
+            errors.append(f"{p.relative_to(out).as_posix()}: CSS 주석이 남음")
     return errors
 
 

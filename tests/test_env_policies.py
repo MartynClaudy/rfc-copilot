@@ -165,5 +165,14 @@ def test_prod_build_carries_non_python_assets_and_strips_html_comments(tmp_path)
         assert (out / rel).is_file(), rel
     html = (out / "web" / "index.html").read_text(encoding="utf-8")
     assert "<!--" not in html and "RealField Copilot" in html and "/v1/chat/stream" in html
+    assert not comment_tool.css_comment_left(html) and "--bg:#0f1214;" in html   # CSS 주석 제거, 스타일 값은 그대로
     assert (out / "agent" / "tools.schema.json").read_bytes() == (ROOT / "services" / "agent" / "tools.schema.json").read_bytes()
     assert comment_tool.cmd_verify_stripped(out) == []
+
+
+def test_strip_removes_css_comments_only_inside_style():
+    """회귀(다크 테마 도입 때 발견): <style> 안 CSS 주석이 PROD 에 남던 결함. 스크립트 안의 '/*' 문자열은 건드리지 않는다."""
+    html = "<style>\n  a { color:red; } /* 설명 */\n</style><script>const s = '/* 데이터 */';</script>"
+    out = comment_tool.strip_html_comments(html)
+    assert "설명" not in out and "a { color:red; }" in out and "'/* 데이터 */'" in out
+    assert not comment_tool.css_comment_left(out) and comment_tool.css_comment_left(html)

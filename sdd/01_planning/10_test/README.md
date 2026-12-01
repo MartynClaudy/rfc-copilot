@@ -35,6 +35,7 @@
 | **SC-13** | 차단(투자 권유·예측) | "개포동 아파트 지금 사야 할까?" | `chat-error`에 `GR-04`, 예측 숫자 0개, 사실 질문 방법 안내 | AC-19·31 | S3 | **PASS** — [evidence/SC-13](../../04_verify/evidence/SC-13/review.md) |
 | **SC-14** | 답 없음(근거 없는 정책 질문) | "청약 가점 계산해줘"(청약 보도자료 없음) | 검색 2회(재검색 1회) 후 `chat-error`에 `no_evidence GR-11`, 관계없는 보도자료 인용 0 | AC-30 | S4 | **PASS** — [evidence/SC-14](../../04_verify/evidence/SC-14/review.md) |
 | **SC-15** | DEV 외부 접속 데모(배포 프로세스) | 운영 URL 접속 → SC-01·SC-13 질문 · staging 직접 접속 | 배포 → staging 스모크 → 스왑 후 운영 URL 이 인터넷에서 열리고 SC-01(기준일 기준 deal_facts 값)·SC-13(GR-04) 화면이 로컬과 같은 규칙으로 동작, staging·SCM 은 외부 403(X7) | AC-14·15·18·19·31·39·49 · RG-09 | S6 | **PASS** — [evidence/SC-15](../../04_verify/evidence/SC-15/review.md) |
+| **SC-16** | 다크 테마·한글 UTF-8 화면(디자인 회귀) | 초기 화면 · SC-01 · SC-13 질문 · `?alert=11680` | 짙은 블루 제목 바·다크 테마가 모든 상태에 적용, 한글 글꼴 정상, 숫자·문구는 SC-01·09·11·13 과 같음 | AC-14·15·18·39·49·52·19·31 | 테마 | **PASS** — [evidence/SC-16](../../04_verify/evidence/SC-16/review.md) |
 
 화면 규약(`data-testid`)은 RFQ 리테일 챗봇 `ChatView.vue`를 따릅니다: `msg-list[data-stream-state=streaming|done|error|idle]` · `agent-chip[data-agent-node]` · `msg-assistant[data-done]` · `msg-text` · `citations` · `citation-chip[data-kind]` · `stream-done` · `chat-error[role=alert]` · `chat-input`(maxlength 4000) · `chat-send` · (RFC 추가) `guide` · `guide-district` · `guide-dong` · `guide-example` · `alert-subscribe` · `alert-box` · `alert-item`.
 

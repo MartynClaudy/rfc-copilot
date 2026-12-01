@@ -1,6 +1,7 @@
 """chat-api 시험(chat_feature_spec AC-32·33·38) — 실제 HTTP 서버를 띄워 왕복한다."""
 import datetime as dt
 import json
+import re
 import sys
 import threading
 import time
@@ -121,5 +122,28 @@ def test_chat_page_is_served():
         with urllib.request.urlopen(base + "/", timeout=2) as resp:
             html = resp.read().decode("utf-8")
         assert "RealField Copilot" in html and "/v1/chat/stream" in html
+    finally:
+        httpd.shutdown()
+
+
+def test_chat_page_is_utf8_korean():
+    """화면 언어·인코딩 기본값(사용자 요청 2026-12-01): UTF-8 · 한국어(lang=ko) · 한글 글꼴 우선, 서버 응답도 charset=utf-8."""
+    httpd, base = _serve()
+    try:
+        with urllib.request.urlopen(base + "/", timeout=2) as resp:
+            ctype = resp.headers.get("Content-Type", "")
+            raw = resp.read()
+        assert ctype == "text/html; charset=utf-8"
+        head = raw[:1024].decode("utf-8", errors="ignore").lower()   # 브라우저가 문자셋을 정하는 첫 1024바이트 안(끝에서 잘린 한 글자는 무시)
+        raw.decode("utf-8", errors="strict")                          # 전체는 올바른 UTF-8 이어야 한다
+        assert '<meta charset="utf-8">' in head and '<html lang="ko">' in head
+        html = raw.decode("utf-8")
+        start = html.index("font:14px/1.6 ") + len("font:14px/1.6 ")
+        family = html[start:].split(";", 1)[0]
+        assert family.startswith('"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR"'), family
+        assert not re.search(r"\\u[0-9a-fA-F]{4}", html)              # 한글을 유니코드 이스케이프로 쓰지 않는다
+        with urllib.request.urlopen(base + "/v1/guide", timeout=2) as resp:
+            assert resp.headers.get("Content-Type") == "application/json; charset=utf-8"
+            assert "구" in resp.read().decode("utf-8")
     finally:
         httpd.shutdown()
