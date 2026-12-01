@@ -32,6 +32,7 @@
 | X6 | AC-33 근거 요구 범위 | — (PPT 65장: done 에 citations ≥ 1) | 되묻기·안내 답은 근거가 없음(SC-12 캡처에서 발견) | 숫자(금액·건수)가 있는 답만 근거 ≥ 1 | **decided** 2026-11-30(사용자 승인, AC-33 개정) |
 | X7 | App Service 공용 접근 범위 | 공용 접근 0(14장) · RTB-1 사용자 ↔ API = HTTPS · Entra | what-if 에서 운영·staging·SCM 모두 인터넷 공개로 확인 | 운영 슬롯만 공개(사용자 진입점), SCM 거부, staging 은 기본 거부 + 릴리스 스모크 동안만 러너 IP /32 임시 허용(항상 제거). 기각: staging 사설 엔드포인트 + VNet 러너(비용·운영 부담), Front Door WAF(PPT 범위 밖·고정비) | **decided** 2026-12-01(사용자 승인) |
 | X8 | D-ACR 이미지 푸시·풀 경로 | PE 5개(KV·OpenAI·Search·Redis·Blob) · 공용 접근 0 · RX-03 GitHub Actions → RI-02 ACR | ACR 공용 접근 Disabled + PE 없음 → 풀·푸시 경로 없음(Bicep 검토에서 발견) | ACR PE + privatelink.azurecr.io 로 풀, VNet 자체 호스팅 러너 VM(snet-runner, 공인 IP 없음, NAT 아웃바운드)에서 docker build·push. 빌드 잡만 자체 호스팅, PR 게이트·배포는 호스티드. PPT 대비 PE 6 · DNS 7 · 서브넷 5. 기각: 방화벽 + 러너 IP 임시 허용(ACR 공용 접근 설정이 Enabled 가 됨), ACR Tasks 신뢰 서비스 우회(지원 조건 미확인) | **decided** 2026-12-01(사용자 승인) |
+| X9 | CI 배포 주체(OIDC) | RTB-6 OIDC 연합 · 키 없음 · 환경 보호 | 기본 what-if 는 실제 배포와 같은 권한 필요(Learn), CLI 2.76+ `ProviderNoRbac` 는 읽기 권한만 확인 | 환경별 사용자 할당 관리 ID + environment 단위 연합 자격 증명 1개, CI 는 앱 릴리스만(what-if 전용 사용자 지정 역할 · AcrPush · Website Contributor · Monitoring Reader, 리소스 단위). 인프라 배포는 사람. 배포 주체 템플릿은 사람이 main 뒤 배포. 기각: Entra 앱 등록 1개(Entra 권한 필요·환경 간 권한 집중), 인프라 배포까지 CI(Contributor + 역할 할당 권한) | **decided** 2026-12-01(사용자 승인) |
 
 ## 열린 결정이 막는 일
 

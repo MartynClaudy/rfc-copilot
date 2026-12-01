@@ -26,6 +26,14 @@
 8. **에이전트 카나리**: 새 프롬프트·모델 등급은 `ReleaseController` 판정 — approved 만 10% 카나리, 24 h 기준 충족 시 승격.
 9. **PROD 검증은 DEV 와 같은 범위**로 다시 실행한다(회귀 범위 축소 금지 — `02_policies/regression-verification-policy.md`).
 
+### 배포 주체 준비(환경마다 1회, 사람 승인 — 결정 X9)
+1. 사람이 자기 계정(해당 RG 의 Owner 또는 User Access Administrator)으로 `infra/main.bicep` 을 배포한 뒤, 출력 `acrName` · `webAppName` · `appInsightsName` 을 확인한다.
+2. `az deployment group create -g "$RG" --template-file infra/bootstrap/deploy-identity.bicep --parameters env=$ENV githubRepo=$REPO acrName=$ACR webAppName=$WEB appInsightsName=$APPI tags=@tags.json` — 실행 전 같은 인자로 what-if 를 먼저 본다.
+3. 출력 `clientId` 를 GitHub Environment `$ENV` 의 변수 `AZURE_CLIENT_ID` 로 넣는다(Secrets 아님 — 비밀이 아니다). `AZURE_TENANT_ID` · `AZURE_SUBSCRIPTION_ID` · `AZ_RG` · `ACR_NAME` · `WEBAPP_NAME` · `APPINSIGHTS_APP_ID` 도 같은 Environment 변수로.
+4. GitHub Environment `prod` 에 보호 규칙(필수 승인자 · 배포 브랜치 main 만)을 건다 — A4. dev·stg 도 배포 브랜치를 main 으로 제한한다.
+5. 확인: `az role assignment list --assignee "$CLIENT_ID" --all -o table` 에 역할 4개(What-If Reader · AcrPush · Website Contributor · Monitoring Reader)만 보여야 한다.
+- 이 템플릿은 역할 정의·할당을 만들므로 CI 주체가 스스로 배포할 수 없다(권한 상승 차단). 주체를 바꿀 때도 사람이 다시 배포한다.
+
 ### 러너 등록(배포 후 1회, 사람 승인)
 결정 X8 의 러너 VM(`rfc-dev-runner-vm` 꼴, main.bicep 출력 `runnerVmName`)은 배포만으로는 러너가 아니다. 등록 토큰은 IaC·저장소에 두지 않는다.
 1. 변수 준비: `RG`·`RUNNER_VM`(배포 출력), `REPO`(owner/repo), GitHub 릴리스 페이지에서 확인한 `actions/runner` 버전 `RUNNER_VERSION` 과 `linux-x64` tar.gz SHA-256 `RUNNER_SHA256`.

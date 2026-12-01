@@ -19,8 +19,9 @@
 | `infra/modules/security.bicep` | Key Vault + PE + 역할 + 감사 진단 |
 | `infra/modules/data.bicep` | PostgreSQL 16 · Redis · Storage(raw · evidence) + PE + 역할 |
 | `infra/modules/ai.bicep` | Azure OpenAI 계정 · AI Search + PE + 역할 |
-| `infra/modules/app.bicep` | ACR(+ PE · 조건부 AcrPush) · App Service Plan · Web App(chat-api) + staging 슬롯 · Container Apps 환경 |
+| `infra/modules/app.bicep` | ACR(+ PE) · App Service Plan · Web App(chat-api) + staging 슬롯 · Container Apps 환경 |
 | `infra/modules/runner.bicep` | GitHub Actions 자체 호스팅 러너 VM(Ubuntu 24.04, 공인 IP 없음, Trusted Launch, 비밀번호 끔) — 결정 X8 |
+| `infra/bootstrap/deploy-identity.bicep` | GitHub OIDC 배포 주체 — 환경별 관리 ID · 연합 자격 증명(environment 단위) · 최소 역할 4개(결정 X9). main 배포 뒤 사람이 환경마다 1회 |
 | `infra/runner/cloud-init.yaml` · `register-runner.sh` | 첫 부팅(Docker · Azure CLI · runner 계정) · 러너 등록(해시 확인, 토큰은 Run Command 보호 파라미터) |
 | `infra/modules/gateway.bicep` | APIM AI 게이트웨이(조건부 `enableApim`) |
 | `infra/modules/monitoring.bicep` | Log Analytics · App Insights(워크스페이스 기반) + 역할 |
@@ -33,7 +34,7 @@
 | RI-ID | 리소스 | 모듈 | 공용 접근 | 인증 |
 |---|---|---|---|---|
 | RI-01 | App Service(Linux P1v3) · Web App chat-api + staging 슬롯 | app | 인바운드 진입점(RTB-1, HTTPS 전용) · 아웃바운드는 VNet 통합 route all | Entra(Easy Auth 는 앱 등록 후) · FTP/SCM 기본 인증 끔 · uami |
-| RI-02 | ACR(Premium) | app | `Disabled` 고정 + PE(결정 X8) | 관리자 계정 끔 · AcrPull(uami) · AcrPush(배포 주체, `deployPrincipalId` 있을 때만) |
+| RI-02 | ACR(Premium) | app | `Disabled` 고정 + PE(결정 X8) | 관리자 계정 끔 · AcrPull(uami) · AcrPush(CI 배포 관리 ID — `infra/bootstrap`, X9) |
 | RI-03 | APIM AI 게이트웨이(Developer, 조건부) | gateway | 외부 모드(생성 시 차단 불가) — 내부 모드 결정 대기 | uami(→ OpenAI) |
 | RI-04 | Azure OpenAI 계정(kind OpenAI, S0) | ai | `Disabled` + PE | 로컬 인증 끔 · Entra 만 |
 | RI-07 | AI Search(basic) | ai | `disabled` + PE | 로컬 인증 끔 · Entra 만 |
@@ -86,6 +87,25 @@
 | (데이터 평면) | Redis 접근 정책 Data Contributor | — | RI-09 Redis | 세션 읽기·쓰기(Azure RBAC 아님) |
 | (DB 내부) | `rfc_reader`(SELECT 만) | — | RI-08 PostgreSQL | 배포 후 Entra 관리자가 마이그레이션으로 생성(사람 승인, IaC 밖) |
 
+### 4.1 CI 배포 주체(GitHub OIDC, 결정 X9) — `infra/bootstrap/deploy-identity.bicep`
+
+| 항목 | 값 |
+|---|---|
+| 주체 | 환경별 사용자 할당 관리 ID `rfc-<env>-id-github-deploy`(dev·stg·prod 각 1개, 각 리소스 그룹 안). 앱 등록·클라이언트 시크릿·인증서 없음 |
+| 연합 자격 증명 | issuer `https://token.actions.githubusercontent.com` · subject `repo:<owner>/<repo>:environment:<env>` 하나뿐 · audience `api://AzureADTokenExchange`. 브랜치·PR·태그 subject 는 받지 않는다 → PR 게이트(Environment 없음)는 Azure 토큰을 못 받는다 |
+| GitHub 쪽 | Environment(dev·stg·prod)별 Variables `AZURE_CLIENT_ID`(출력 clientId) · `AZURE_TENANT_ID` · `AZURE_SUBSCRIPTION_ID` 등. prod 는 보호 규칙(승인자 · main 브랜치만) — A4 |
+| CI 범위 | 앱 릴리스만: what-if · 이미지 푸시 · 슬롯 배포·스왑 · 관찰. 인프라 배포는 사람이 자기 계정으로(승인 후) |
+
+| # | 역할 | 역할 정의 ID | 범위 | 쓰는 단계 |
+|---|---|---|---|---|
+| C1 | RFC What-If Reader(사용자 지정: `*/read` + `Microsoft.Resources/deployments/*`, 할당 범위 = 이 RG) | 템플릿이 생성 | 리소스 그룹 | RG-08 what-if(`--validation-level ProviderNoRbac`) · ACR 이름 조회 |
+| C2 | AcrPush | 8311e382-0749-4cb8-b61a-304f252e45ec | RI-02 ACR | 이미지 푸시(VNet 러너) |
+| C3 | Website Contributor | de139f84-1756-47ae-9be6-808fbbbabcd7 | RI-01 Web App(슬롯 포함) | staging 이미지 교체·재시작 · 접근 제한 임시 허용·제거 · 슬롯 스왑 |
+| C4 | Monitoring Reader | 43d0d8ad-25c7-4714-9337-8ba259a9fe05 | RI-12 App Insights | 스왑 후 5분 실패율 조회(RG-10) |
+
+주지 않는 것: Owner · Contributor · User Access Administrator · RBAC Administrator(역할 할당 권한) — 시험 `tests/test_infra.py` 가 판정한다. 기본 what-if 는 실제 배포와 같은 권한(모든 리소스 write)을 요구하므로(Microsoft Learn "Bicep deployment what-if", Required permissions), CI 는 읽기 권한만 확인하는 `ProviderNoRbac` 로 돌린다. 이 수준에서 C1 만으로 what-if 가 되는지는 첫 CI 실행에서 확인한다(로컬에서는 같은 옵션으로 결과가 기본 검증과 같음을 확인했다 — §8).
+`Microsoft.Resources/deployments/*` 에는 배포 생성도 들어 있지만, ARM 이 리소스마다 호출자 권한을 다시 확인하므로 C1 로는 리소스를 만들거나 바꿀 수 없다.
+
 키 · 연결 문자열 · 비밀번호는 출력(outputs)과 파라미터 기본값 어디에도 없습니다. 앱 설정에는 엔드포인트 · uami 클라이언트 ID · App Insights 연결 문자열(Entra 수집 전용, 로컬 인증 꺼짐)만 들어갑니다.
 쓰기 권한(색인 쓰기 · Blob 쓰기 · PG 적재)은 ingest 잡 설계 시 별도 ID 로 결정합니다.
 
@@ -98,7 +118,7 @@
 | RTB-3 앱 ↔ 모델 | APIM · 민감 라우팅 · 콘텐츠 필터 · MI | APIM(조건부) · OpenAI 로컬 인증 끔 · uami 역할 3번 · PE | APIM 정책, 민감 라우팅(RI-06 결정 후), 콘텐츠 필터(모델 배포 시) |
 | RTB-4 앱 ↔ 데이터 | rfc_reader SELECT 만 · SQL 가드 | PG Entra 만 · 비밀번호 인증 끔 · 공용 접근 끔 · Search/Blob 읽기 역할만 | `rfc_reader` 생성 마이그레이션, SQL 가드 · 5 s · LIMIT 200(앱) |
 | RTB-5 VNet ↔ 인터넷 | PE 5개 · 공용 접근 0 · 아웃바운드 통제 | PE 6(PPT 5 + ACR, X8) · DNS 7 · 8개 리소스 publicNetworkAccess Disabled(ACR 포함) · route all · NSG 5 · 러너 서브넷만 NAT | 앱·잡 서브넷 아웃바운드 통제(NAT/Firewall) 결정 대기 |
-| RTB-6 개발 ↔ 운영 | OIDC 연합 · 환경 보호 · 게이트 · 시크릿 스캔 | 키 없는 배포 전제(게시 자격 증명 끔 · ACR 관리자 끔) · 이미지 푸시는 VNet 러너에서 OIDC 주체 AcrPush 로만(X8) · 러너 VM 에 Azure 권한 없음 | OIDC 연합 자격 증명 · GitHub 환경 보호(CI 설정) |
+| RTB-6 개발 ↔ 운영 | OIDC 연합 · 환경 보호 · 게이트 · 시크릿 스캔 | 키 없는 배포 전제(게시 자격 증명 끔 · ACR 관리자 끔) · 이미지 푸시는 VNet 러너에서 OIDC 주체 AcrPush 로만(X8) · 러너 VM 에 Azure 권한 없음 · 환경별 배포 관리 ID + environment 단위 연합 자격 증명 · 리소스 단위 최소 역할 4개(X9, §4.1) | GitHub Environment 보호 규칙 · 변수 등록(CI 설정) |
 
 ## 6. 만들지 않은 것과 이유
 
@@ -121,10 +141,11 @@
 | 파라미터 빌드 | `az bicep build-params --file infra/main.dev.bicepparam --outfile <임시 경로>` | 자유 |
 | what-if | `az deployment group what-if -g <rg> --parameters infra/main.dev.bicepparam` | **사용자 승인 후**(구독 접속) |
 | 배포 | `az deployment group create …` / `azd provision` | **사용자 승인 후**, what-if 결과 검토 뒤 |
+| 배포 주체 | `az deployment group create -g <rg> --template-file infra/bootstrap/deploy-identity.bicep --parameters env=<env> githubRepo=<owner>/<repo> acrName=… webAppName=… appInsightsName=… tags=…` | **사용자 승인 후**, main 배포 뒤 환경마다 1회(Owner 또는 User Access Administrator) |
 | 러너 등록 | `az vm run-command create … --script @infra/runner/register-runner.sh --protected-parameters RUNNER_TOKEN=…` | **사용자 승인 후**, 배포 뒤(런북 "러너 등록") |
 
 Windows 콘솔(cp949)에서 `--stdout` 을 쓰면 한글 설명 때문에 Azure CLI 가 `UnicodeEncodeError` 로 실패합니다. `PYTHONUTF8=1` · `PYTHONIOENCODING=utf-8` 을 설정하거나 파일 출력(`--outfile`)을 씁니다.
-배포 전에 채울 값: `apimPublisherEmail`(enableApim 이 true 일 때), `budgetContactEmails`(선택), `pgEntraAdminObjectId` · `pgEntraAdminName`(선택), `monthlyBudgetAmount`(임시 500), `runnerSshPublicKey`(공개 키만, enableRunner 가 true 일 때), `deployPrincipalId`(GitHub OIDC 배포 주체 — 없으면 AcrPush 가 없어 푸시 실패).
+배포 전에 채울 값: `apimPublisherEmail`(enableApim 이 true 일 때), `budgetContactEmails`(선택), `pgEntraAdminObjectId` · `pgEntraAdminName`(선택), `monthlyBudgetAmount`(임시 500), `runnerSshPublicKey`(공개 키만, enableRunner 가 true 일 때). CI 배포 주체는 main 파라미터가 아니라 `infra/bootstrap` 배포로 만든다(X9).
 
 ## 8. 게이트 결과(로컬, 2026-11-30, Bicep CLI 0.49.2)
 
@@ -149,4 +170,6 @@ Windows 콘솔(cp949)에서 `--stdout` 을 쓰면 한글 설명 때문에 Azure 
 
 - X8(D-ACR) 반영 후 재실행(2026-12-01): `Succeeded` · Create 62(+9: ACR PE · DNS 영역 · 링크 · 영역 그룹 · NAT · 공인 IP · 러너 NSG · NIC · VM) · Delete 0 · Unsupported 6 → PASS. after 값: ACR 공용 접근 Disabled · 관리자 끔 / 러너 VM TrustedLaunch · 비밀번호 끔 · 자동 패치 / NAT 는 snet-runner 에만. 러너 SSH 공개 키는 일회용 키를 만들어 공개 키만 넘기고 바로 삭제했다. `deployPrincipalId` 가 비어 AcrPush 는 미리보기에 없다.
 
-미실행: provision(사용자 승인 대상) · 러너 등록 · APIM 포함 what-if(게시자 이메일 결정 후).
+- X9 반영 후(2026-12-01): main what-if 를 CI 와 같은 `--validation-level ProviderNoRbac` 로 실행 → Create 62 · Delete 0 · Unsupported 6, 기본 검증과 같은 결과 → PASS. `infra/bootstrap/deploy-identity.bicep` what-if(env=dev, 저장소·리소스 이름은 자리표시값) → `Succeeded` · Create 7(관리 ID 1 · 연합 자격 증명 1 · 사용자 지정 역할 1 · 역할 할당 4). 대상 리소스가 아직 없어도 미리보기는 통과하므로, 실제 배포는 main 배포 뒤에만 한다.
+
+미실행: provision(사용자 승인 대상) · 배포 주체 생성(bootstrap) · GitHub Environment·변수 등록 · 러너 등록 · APIM 포함 what-if(게시자 이메일 결정 후).

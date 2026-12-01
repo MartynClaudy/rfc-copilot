@@ -1,7 +1,7 @@
 {
   "bomFormat": "CycloneDX",
   "specVersion": "1.6",
-  "serialNumber": "urn:uuid:fc44e512-d050-5793-aa67-a072f2f834c0",
+  "serialNumber": "urn:uuid:d80e17fe-8bc7-59f1-9302-ee7534bce858",
   "version": 1,
   "metadata": {
     "tools": {
@@ -2950,7 +2950,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "7a736b15757762a962e5f509ceca7aea28131cf8602b500b0d5a810a5d396f72"
+          "content": "99eb4f85ab36c912b542dde3289b5366edfd120cc6e9cb9e6c9990f25e6ed589"
         }
       ],
       "properties": [
@@ -3153,7 +3153,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "9a4d70a5af4ac447967d6c31135bbb3fb299b56de4545a756e5a2821600a0a24"
+          "content": "239522267064251a09afb1d7fc1e39768d755fae124a6aa4e786e6a25e230287"
         }
       ],
       "properties": [
@@ -3205,7 +3205,7 @@
       "hashes": [
         {
           "alg": "SHA-256",
-          "content": "26e574509380fe52a8497cc0a174d6306a55b74c5fc84a4bcd843e9c399e8dc4"
+          "content": "f8f064fef98f1bd06d48ae313aebd664e736bd58527d6579c4488253c0a71351"
         }
       ],
       "properties": [
@@ -4235,6 +4235,46 @@
         {
           "name": "rfc:rc",
           "value": "RX-03"
+        }
+      ]
+    },
+    {
+      "bom-ref": "PLT-21",
+      "provider": {
+        "name": "Microsoft Azure · GitHub"
+      },
+      "name": "GitHub OIDC 배포 관리 ID(환경별 · 연합 자격 증명 · 최소 역할 4개)",
+      "licenses": [
+        {
+          "license": {
+            "name": "Microsoft Azure 서비스 약관"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "rfc:layer",
+          "value": "PLT"
+        },
+        {
+          "name": "rfc:status",
+          "value": "planned"
+        },
+        {
+          "name": "rfc:owner",
+          "value": "infra-dev"
+        },
+        {
+          "name": "rfc:stage",
+          "value": "P7-S2"
+        },
+        {
+          "name": "rfc:sdd_ref",
+          "value": "decision_log X9 · 06_iac §4.1"
+        },
+        {
+          "name": "rfc:rc",
+          "value": "RX-03 · RTB-6"
         }
       ]
     },

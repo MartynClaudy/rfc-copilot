@@ -69,9 +69,6 @@ param runnerVmSize string = 'Standard_B2s'
 @description('러너 VM 관리자 SSH 공개 키(공개 키만 — 개인 키는 보관하지 않고 관리는 Run Command 로 한다)')
 param runnerSshPublicKey string = ''
 
-@description('GitHub OIDC 배포 주체 principalId(비밀 아님). 비우면 AcrPush 역할을 만들지 않는다')
-param deployPrincipalId string = ''
-
 // ── 데이터 ─────────────────────────────────────────────────────────
 @description('PostgreSQL SKU 이름')
 param pgSkuName string = 'Standard_B2s'
@@ -296,7 +293,6 @@ module app 'modules/app.bicep' = {
     acrName: names.acr
     peSubnetId: network.outputs.peSubnetId
     acrDnsZoneId: network.outputs.dnsZoneIds.acr
-    deployPrincipalId: deployPrincipalId
     planName: names.plan
     planSku: appServicePlanSku
     webAppName: names.web
@@ -351,7 +347,9 @@ module budget 'modules/budget.bicep' = {
 // ── 출력(리소스 이름 · 엔드포인트만 — 키 · 연결 문자열 · 비밀번호 출력 금지) ──────────
 output vnetId string = network.outputs.vnetId
 output uamiClientId string = identity.outputs.clientId
+output acrName string = app.outputs.acrName
 output acrLoginServer string = app.outputs.acrLoginServer
+output appInsightsName string = monitoring.outputs.appInsightsName
 output webAppName string = app.outputs.webAppName
 output webAppHostName string = app.outputs.webAppHostName
 output acaEnvironmentId string = app.outputs.acaEnvId

@@ -5,7 +5,7 @@
 //     내부 전용 Container Apps 환경에서 돈다 — 앱·잡 정의는 이 IaC 범위 밖(환경까지만).
 // ACR(결정 X8): 관리자 계정 끔, 공용 접근 Disabled 고정(파라미터로 열 수 없음), Private Endpoint(snet-pe) +
 //   privatelink.azurecr.io 로만 닿는다. 풀 = App Service VNet 이미지 풀(uami AcrPull),
-//   푸시 = VNet 안 자체 호스팅 러너(runner.bicep)에서 OIDC 로그인한 배포 주체(AcrPush, deployPrincipalId 가 있을 때만).
+//   푸시 = VNet 안 자체 호스팅 러너(runner.bicep)에서 OIDC 로그인한 배포 주체 — AcrPush 는 infra/bootstrap/deploy-identity.bicep 이 준다(결정 X9).
 // chat-api 사용자 진입(RTB-1)은 HTTPS + Entra 인증 — 웹앱 공용 인바운드는 진입점이므로 유지한다(Easy Auth 설정은 앱 등록 후).
 
 @description('배치 위치')
@@ -23,8 +23,6 @@ param peSubnetId string
 @description('privatelink.azurecr.io 사설 DNS 영역 ID')
 param acrDnsZoneId string
 
-@description('GitHub OIDC 배포 주체의 principalId(비밀 아님). 비우면 AcrPush 를 만들지 않는다 — 배포 전 승인 절차로 채운다')
-param deployPrincipalId string
 
 @description('App Service Plan 이름')
 param planName string
@@ -77,9 +75,8 @@ param enableAppDiagnostics bool
 @description('앱 설정으로 넘길 비밀 아닌 엔드포인트 값(이름 → 값)')
 param endpointSettings object
 
-// 내장 역할: AcrPull(앱 이미지 풀) · AcrPush(러너 이미지 푸시)
+// 내장 역할: AcrPull(앱 이미지 풀). 푸시 역할은 배포 주체 템플릿(infra/bootstrap)에서만 준다
 var acrPullRoleId = '7f951dda-4ed3-4680-a7ca-43fe172d538d'
-var acrPushRoleId = '8311e382-0749-4cb8-b61a-304f252e45ec'
 
 resource appi 'Microsoft.Insights/components@2020-02-02' existing = {
   name: appInsightsName
@@ -109,17 +106,6 @@ resource acrPull 'Microsoft.Authorization/roleAssignments@2022-04-01' = {
   properties: {
     roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', acrPullRoleId)
     principalId: uamiPrincipalId
-    principalType: 'ServicePrincipal'
-  }
-}
-
-// 배포 주체(GitHub OIDC)에 AcrPush — 이 레지스트리 범위만
-resource acrPush 'Microsoft.Authorization/roleAssignments@2022-04-01' = if (!empty(deployPrincipalId)) {
-  name: guid(acr.id, deployPrincipalId, acrPushRoleId)
-  scope: acr
-  properties: {
-    roleDefinitionId: subscriptionResourceId('Microsoft.Authorization/roleDefinitions', acrPushRoleId)
-    principalId: deployPrincipalId
     principalType: 'ServicePrincipal'
   }
 }
@@ -351,6 +337,7 @@ resource acaDiag 'Microsoft.Insights/diagnosticSettings@2021-05-01-preview' = {
   }
 }
 
+output acrName string = acr.name
 output acrLoginServer string = acr.properties.loginServer
 output webAppName string = web.name
 output webAppHostName string = web.properties.defaultHostName

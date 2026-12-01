@@ -37,7 +37,7 @@
 | A1 spec 갱신 | 정본 AC 의 문장·범위 변경(drift) | CLAUDE.md 규칙 + PR 리뷰. AC-33 개정은 사용자 승인 기록(`00_sources/decision_log.md` X6) | 권고 + 기록 |
 | A2 도구 권한 확대 | 에이전트 tools 추가 | 레지스트리 lint — `tools_reviewed` 밖의 도구면 실패(`registry.lint`, PR 게이트 RG-14) | **강제** |
 | A3 모델·프롬프트 승격 | evaluated → approved | `ReleaseController.approve` — 평가 기준 + 승인자(approver) 없으면 거부, approved 아니면 배포 0(AC-45) | **강제** |
-| A4 운영 배포(스왑) | PROD 슬롯 스왑 | GitHub Environment `prod` 보호 규칙(승인자) — 워크플로 `deploy` 잡 | 작성됨·GitHub 미등록 |
+| A4 운영 배포(스왑) | PROD 슬롯 스왑 | GitHub Environment `prod` 보호 규칙(승인자) — 워크플로 `deploy` 잡. prod 배포 관리 ID 의 연합 subject 가 `environment:prod` 하나뿐이라 보호 규칙을 거치지 않은 잡은 Azure 토큰을 받지 못한다(결정 X9) | 작성됨·GitHub 미등록 |
 | A5 게이트 예외(Sev1) | 실패한 게이트를 건너뛰는 배포 | 예외 경로 없음(워크플로에 건너뛰기 입력 없음). 예외가 필요하면 사람 승인 기록 후 별도 핫픽스 PR | **강제**(경로 부재) |
 | A6 IaC 삭제 변경 | what-if Delete | `whatif_gate.py` — 삭제 1건이라도 실패, `--allow-delete` 명시 + 승인 기록으로만 통과 | **강제** |
 

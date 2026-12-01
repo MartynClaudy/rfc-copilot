@@ -21,11 +21,13 @@ def test_acr_is_private_only_with_private_endpoint():
     assert "'privatelink.azurecr.io'" in net and "acr: zones[6].id" in net
 
 
-def test_acr_push_role_is_scoped_and_conditional():
-    app = _b("modules/app.bicep")
-    push = app[app.index("resource acrPush "):app.index("module acrPe ")]
-    assert "if (!empty(deployPrincipalId))" in push and "scope: acr" in push   # 레지스트리 범위 · 주체 없으면 안 만든다
-    assert "acrPushRoleId" in push and "8311e382-0749-4cb8-b61a-304f252e45ec" in app
+def test_workload_template_grants_no_push_role():
+    """결정 X9: 이미지 푸시 권한(AcrPush)은 워크로드 템플릿이 아니라 배포 주체 템플릿(infra/bootstrap)만 준다."""
+    for rel in ("main.bicep", "main.dev.bicepparam", "modules/app.bicep"):
+        b = _b(rel)
+        assert "deployPrincipalId" not in b and "8311e382-0749-4cb8-b61a-304f252e45ec" not in b, rel
+    main = _b("main.bicep")
+    assert "output acrName string" in main and "output appInsightsName string" in main
 
 
 def test_runner_vm_has_no_public_ip_and_no_password():
@@ -59,5 +61,43 @@ def test_runner_bootstrap_has_no_token_and_registration_verifies_hash():
 
 def test_runner_params_hold_no_secrets():
     p = _b("main.dev.bicepparam")
-    assert "param runnerSshPublicKey = ''" in p and "param deployPrincipalId = ''" in p
+    assert "param runnerSshPublicKey = ''" in p
     assert "PRIVATE KEY" not in p and not re.search(r"ghp_|github_pat_|ghs_", p)
+
+
+# ── 결정 X9: GitHub OIDC 배포 주체(환경별 관리 ID) ────────────────────────────────
+OWNER = "8e3af657-a8ff-443c-a75c-2fe8c4bcb635"
+CONTRIBUTOR = "b24988ac-6180-42a0-ab88-20f7382dd24c"
+UAA = "18d7d88d-d35e-4fb5-a5c3-7773c20a72d9"
+RBAC_ADMIN = "f58310d9-a9f6-439a-9e8d-f62e7b41a168"
+
+
+def test_deploy_identity_federation_is_environment_scoped():
+    b = _b("bootstrap/deploy-identity.bicep")
+    assert "userAssignedIdentities/federatedIdentityCredentials" in b
+    assert "issuer: 'https://token.actions.githubusercontent.com'" in b
+    assert "subject: 'repo:${githubRepo}:environment:${env}'" in b              # 브랜치·PR subject 없음
+    assert b.count("subject:") == 1 and "'api://AzureADTokenExchange'" in b
+    assert "Microsoft.Graph" not in b and "passwordCredentials" not in b       # 앱 등록·시크릿 없음
+
+
+def test_deploy_identity_roles_are_least_privilege():
+    b = _b("bootstrap/deploy-identity.bicep")
+    for rid in (OWNER, CONTRIBUTOR, UAA, RBAC_ADMIN):
+        assert rid not in b, rid                                               # 넓은 역할·역할 관리 권한 없음
+    assigns = re.findall(r"resource (\w+) 'Microsoft.Authorization/roleAssignments@", b)
+    assert sorted(assigns) == ["monitorAssign", "pushAssign", "webAssign", "whatIfAssign"]
+    for name, scope in (("pushAssign", "scope: acr"), ("webAssign", "scope: web"), ("monitorAssign", "scope: appi")):
+        block = b[b.index(f"resource {name} "):]
+        assert scope in block[:block.index("properties:")], name               # 리소스 단위 범위
+    role = b[b.index("resource whatIfRole "):b.index("resource acr ")]
+    actions = re.findall(r"'([^']+)'", role[role.index("actions: ["):role.index("notActions")])
+    assert actions == ["*/read", "Microsoft.Resources/deployments/*"]          # 리소스 쓰기 없음
+    assert "assignableScopes: [\n      resourceGroup().id" in role
+
+
+def test_release_whatif_uses_read_level_validation():
+    rel = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+    w = rel[rel.index("az deployment group what-if"):rel.index("whatif_gate.py")]
+    assert "--validation-level ProviderNoRbac" in w
+    assert "AZURE_CLIENT_ID(infra/bootstrap/deploy-identity.bicep" in rel

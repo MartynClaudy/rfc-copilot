@@ -22,6 +22,6 @@
 - **delivery**(작성됨·배포 없음):
   - `.github/workflows/pr-gates.yml` — RG-01·14·주석·증거·RG-04·07·08 build·lint·PROD 빌드(workflow_call 로 재사용)
   - `.github/workflows/release.yml` — OIDC 로그인 → what-if(`whatif_gate.py` 삭제 0) → `az acr build` → 스테이징 슬롯 → `proof/smoke_dev.py` → 스왑 → 5분 관찰·재스왑
-  - `infra/main.bicep` + `modules/`(VNet·사설 엔드포인트 6·관리 ID·RBAC·공용 접근 차단·예산 · 자체 호스팅 러너 VM + NAT — 결정 X8) · `infra/runner/`(cloud-init · 러너 등록 스크립트) · `infra/docker/`(비루트, PROD 는 주석 제거본)
+  - `infra/main.bicep` + `modules/`(VNet·사설 엔드포인트 6·관리 ID·RBAC·공용 접근 차단·예산 · 자체 호스팅 러너 VM + NAT — 결정 X8) · `infra/runner/`(cloud-init · 러너 등록 스크립트) · `infra/bootstrap/deploy-identity.bicep`(CI OIDC 배포 주체 — 환경별 관리 ID · 최소 역할 4개, 결정 X9) · `infra/docker/`(비루트, PROD 는 주석 제거본)
   - 현재 판정: `sdd/04_verify/gates_status.md`
 - **behavior**: 데이터는 시험용 가상 픽스처(`evals/fixtures/molit/`)뿐이다(실키 D4 미해결 — 수집기는 가짜 fetch 로만 시험). FakeModel 의 정책 Q&A 는 rag_search(보도자료) 결과에서 질문의 정책 핵심어가 모두 있는 카드만 근거로, 숫자 없는 문장을 원문 순서로 발췌·인용한다. 수명주기 전이·카나리·롤백은 판정 로직만 있고(S6), 실제 LLM·운영 저장소(Redis·PostgreSQL)·Azure 배포는 아직 없다.
