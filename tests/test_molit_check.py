@@ -37,11 +37,11 @@ def fake(seen, trade_approved=True):
 
 
 def test_real_shapes_pass_and_key_never_appears_in_result():
-    seen, secret = [], "c0f5SECRETSECRETSECRET"
+    seen, secret = [], "ZZZZSECRETSECRETSECRET"
     res = mc.check(secret, fetch=fake(seen))
     st = {c["name"]: c["status"] for c in res["checks"]}
     assert st == {"rent": "PASS", "trade": "PASS", "bad_key": "PASS"}
-    assert res["key"] == "c0f5****" and secret not in json.dumps(res, ensure_ascii=False)
+    assert res["key"] == "ZZZZ****" and secret not in json.dumps(res, ensure_ascii=False)
     assert {p for p, _ in seen} == {mc.PATHS["rent"], mc.PATHS["trade"]}            # 호스트·경로는 수집기 정본을 쓴다
     assert all(p["LAWD_CD"] == "11680" and p["DEAL_YMD"] == "202510" for _, p in seen)
 
@@ -49,7 +49,7 @@ def test_real_shapes_pass_and_key_never_appears_in_result():
 def test_auth_and_http_errors_are_classified_not_passed():
     assert mc.classify(200, AUTH_ERR)["code"] == "AUTH-30"
     assert mc.classify(403, "Forbidden")["code"] == "HTTP403"
-    res = mc.check("c0f5SECRET", fetch=fake([], trade_approved=False))
+    res = mc.check("ZZZZSECRET", fetch=fake([], trade_approved=False))
     st = {c["name"]: c["status"] for c in res["checks"]}
     assert st["rent"] == "PASS" and st["trade"] == "FAIL"                          # 미승인 API 는 실패로 드러난다
 

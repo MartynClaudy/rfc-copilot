@@ -19,7 +19,7 @@ from services.ingest import rone
 FIX = ROOT / "evals" / "fixtures" / "rone"
 MOLIT = ROOT / "evals" / "fixtures" / "molit"
 TODAY = dt.date(2026, 11, 30)
-SECRET = "fd66SECRETKEYVALUE0000"
+SECRET = "TESTSECRETKEYVALUE0000"   # 가짜 키 — 실제 키와 무관한 값
 
 
 def _fixture_body() -> str:
@@ -86,7 +86,7 @@ def test_ac56_invalid_key_stops_whole_sync_without_retry():
                            sleep=lambda s: None)
     rep = c.sync(stats, "apt_trade_index", "202606", "202610", [530038, 500008, 500001], fetched=TODAY)
     assert rep.stopped and rep.stop_code == "ERROR-290" and len(calls) == 1      # 다음 분류도 부르지 않는다
-    assert SECRET not in json.dumps(rep.__dict__, ensure_ascii=False) and "fd66****" in " ".join(rep.errors)
+    assert SECRET not in json.dumps(rep.__dict__, ensure_ascii=False) and "TEST****" in " ".join(rep.errors)
 
 
 def test_ac56_request_error_fails_that_request_only_and_transient_retries_twice():
@@ -252,7 +252,7 @@ def test_ac63_live_mode_is_disabled_until_sync_finishes_and_reports_without_key(
     class Slow:
         def sync_scope(self, st_, *a, **k):
             gate.wait(5)
-            return rone.RoneReport(rows=0, stopped=True, stop_code="ERROR-290", errors=["인증키 fd66****"], calls=1)
+            return rone.RoneReport(rows=0, stopped=True, stop_code="ERROR-290", errors=["인증키 TEST****"], calls=1)
     t = server.start_live_stats(stats, TODAY, collector=Slow())
     assert stats.status()["mode"] == "live" and stats.status()["sync_state"] == "syncing"
     assert stats.stat_facts("11680", "apt_trade_index", "202606", "202611")["reason"] == "source_disabled"
