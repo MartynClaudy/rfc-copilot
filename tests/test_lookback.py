@@ -152,3 +152,15 @@ def test_ac65_live_trades_collects_seoul_25_districts_for_recent_window_and_reco
     assert {ym for _, ym in col.asked} == {"202609", "202610", "202611"}
     assert state["sync_state"] == "ready" and state["summary"]["rows"] == 1
     assert store.is_collected("11545", "202609") and store.is_collected("11680", "202611")   # 0건 달도 수집 기록
+
+
+
+def test_ac67_dong_recognised_when_store_fills_after_startup():
+    """회귀(DEV staging 2026-12-01): 실데이터 모드는 시작 때 저장소가 비어 있다. 법정동 색인이 그때 굳으면
+    '시흥동 40평대'가 구 전체 질문으로 바뀌었다 — 색인은 질문마다 저장소에서 다시 읽어야 한다."""
+    from services.agent.conversation import Conversation
+    store = DealStore(":memory:")
+    conv = Conversation(store=store, today=dt.date(2026, 11, 30), lookback=Lookback(store, None))
+    store.ingest_xml(_xml("11545", "202610", "시흥동", 150.7, 92000), batch_id="late-load")   # 시작 뒤에 수집된 거래
+    res = conv.ask("s1", "금천구 시흥동 40평대 요즘 매매가 알려줘")
+    assert res.status == "done" and res.text.startswith("서울 금천구 시흥동 아파트")

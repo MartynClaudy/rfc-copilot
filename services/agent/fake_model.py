@@ -54,10 +54,16 @@ class FakeModel:
 
     name = "fake-model"
 
-    def __init__(self, today: dt.date, dong_index: dict[str, list[str]] | None = None) -> None:
-        """기준일과 법정동 색인(저장소의 실제 법정동 → 시군구 코드)을 주입받는다."""
+    def __init__(self, today: dt.date, dong_index=None) -> None:
+        """기준일과 법정동 색인을 주입받는다. 색인은 사전 또는 사전을 돌려주는 함수(저장소가 나중에 채워지는 실데이터 모드 —
+        시작 시 빈 색인으로 굳지 않게 질문마다 다시 읽는다)."""
         self.today = today
-        self.dong_index = dong_index or {}
+        self._dong_index = dong_index or {}
+
+    @property
+    def dong_index(self) -> dict[str, list[str]]:
+        """현재 법정동 색인(함수면 호출해 최신 저장소 기준으로)."""
+        return self._dong_index() if callable(self._dong_index) else self._dong_index
 
     def complete(self, messages: list[dict], tools: list[dict] | None = None,
                  sensitivity: str = "normal") -> ModelReply:

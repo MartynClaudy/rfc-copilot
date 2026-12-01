@@ -25,7 +25,7 @@ class Conversation:
         self.toolbox = loop.Toolbox(store=store, today=today, retriever=retriever, reporter=reporter, stats=stats,
                                     lookback=lookback,
                                     allowed=registry.allowed_tools("AGT-01"))   # GR-07: 레지스트리 허용목록
-        self.model = model or FakeModel(today=today, dong_index=store.dong_index())
+        self.model = model or FakeModel(today=today, dong_index=store.dong_index)   # 함수로 — 실데이터 모드에서 수집 뒤 법정동도 보이게
         self.sessions = SessionStore()
         self.desk = EscalationDesk()
 
