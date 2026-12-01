@@ -2,7 +2,7 @@
 
 | 문서 ID | 주차·단계 | 작성일 | 입력(근거) | 상태 |
 |---|---|---|---|---|
-| SC-15-REVIEW | P7 · 배포 데모(프로세스 검증) | 2026-12-01 | 10_test 시나리오 표 SC-15 · 캡처 4장 · 대상 DEV(`https://rfc-dev-app-chatapi-xxxxxxxxxxxxx.azurewebsites.net`, 이미지 `chat-api:78bdcd8`) | 검증 |
+| SC-15-REVIEW | P7 · 배포 데모(프로세스 검증) | 2026-12-01 | 10_test 시나리오 표 SC-15 · 캡처 4장 · 대상 DEV(`https://rfc-dev-app-chatapi-xxxxxxxxxxxxx.azurewebsites.net`, 이미지 `chat-api:5f28149` — 다크 테마 재배포 후 재캡처) | 검증 |
 
 ## 결론
 
@@ -11,19 +11,20 @@ PASS — 인터넷에서 운영 슬롯에 접속해 초기 화면·시세 답변
 ## 시나리오
 
 - 목적: 배포 → staging 스모크 → 스왑 → 외부 접속까지 프로세스 검증. 화면은 SC-01(시세, AC-14·15·18·39)·SC-11(가이드, AC-49)·SC-13(차단, AC-19·31) 질문을 DEV 에서 다시 실행. 접근 경계는 결정 X7(운영 공개 · staging·SCM 거부).
-- 대상·환경: Azure DEV(`rfc-dev-rg`, koreacentral) 운영 슬롯, DEV 이미지(주석 포함) `chat-api:78bdcd8`, FakeModel · 시험용 가상 픽스처(`evals/fixtures/molit/`). 컨테이너는 `--today` 없이 실행 → 기준일 = 실제 날짜 2026-12-01.
+- 대상·환경: Azure DEV(`rfc-dev-rg`, koreacentral) 운영 슬롯, DEV 이미지(주석 포함) `chat-api:5f28149`(다크 테마·짙은 블루 제목 바 — SC-16 과 같은 화면 코드; 첫 배포는 `78bdcd8`), FakeModel · 시험용 가상 픽스처(`evals/fixtures/molit/`). 컨테이너는 `--today` 없이 실행 → 기준일 = 실제 날짜 2026-12-01.
 - 기대값(원본 XML 독립 계산, 기준일 2026-12-01 → 최근 3개월 2026-10~2026-12, 해제·토지임대부 제외):
   - 개포동 30평대(전용 99~132㎡): 3건 · 중위 25억 원 · 최저 24억 원 · 최고 27억 5,000만 원 · 해제 1건(토지임대부 9억 원 1건은 집계 제외)
   - 가이드 칩(저장소 전체 건수 `dong_counts`, 기간 무관): 은평구 신사동 2 / 강남구 개포동 6 · 대치동 1 · 신사동 1
 - 실행한 명령:
-  - 배포·스모크: `az deployment group create … --parameters enableApim=false enableRunner=false`(PG·Redis 끔 — 결정 X10·X11) → 이미지 푸시(ACR 일회성 IP 허용 후 Disabled 복구) → `az webapp config container set --slot staging` → staging 임시 IP 허용 + `python proof/smoke_dev.py --url https://…-staging.azurewebsites.net`(PASS) → 규칙 제거 → `az webapp deployment slot swap` → 운영 URL `proof/smoke_dev.py` PASS
+  - 재배포(2026-12-01, 테마): 이미지 `5f28149` 푸시(ACR 일회성 IP 허용 → Disabled·규칙 0 복구) → staging 스모크 PASS + 화면에 새 테마 표식(`#0b2a52`) 확인 → 스왑 → 운영 스모크 PASS(healthz 0.125 s · 첫 이벤트 0.072 s) → 캡처 4장 다시 찍어 판독
+  - 첫 배포·스모크: `az deployment group create … --parameters enableApim=false enableRunner=false`(PG·Redis 끔 — 결정 X10·X11) → 이미지 푸시(ACR 일회성 IP 허용 후 Disabled 복구) → `az webapp config container set --slot staging` → staging 임시 IP 허용 + `python proof/smoke_dev.py --url https://…-staging.azurewebsites.net`(PASS) → 규칙 제거 → `az webapp deployment slot swap` → 운영 URL `proof/smoke_dev.py` PASS
   - 캡처: Microsoft Edge 헤드리스 `--screenshot --window-size=1000,900 --virtual-time-budget=9000 <운영 URL>/?q=…`(캡처마다 별도 `--user-data-dir`)
 
 ## 단계별 확인
 
 | 단계 | 캡처 | 기대 | 화면에서 읽은 내용 | 판정 |
 |---|---|---|---|---|
-| 1 외부 접속·초기 화면 | 01_초기화면.png | 운영 URL 이 인터넷에서 열림 · 제목·원칙 문구 · 입력창 · 가이드 · 가상 데이터 고지 | "RealField Copilot" / "근거가 있을 때만 답하는 부동산 챗봇 · 숫자는 실거래 데이터베이스 값만 씁니다" / 입력창 "예: 개포동 30평대 요즘 매매가 알려줘" / "보내기" / "질문 가이드 — 구별 법정동" / "로컬 시연 서버는 시험용 가상 데이터를 씁니다(실제 거래가 아님)." | PASS |
+| 1 외부 접속·초기 화면 | 01_초기화면.png | 운영 URL 이 인터넷에서 열림 · 짙은 블루 제목 바 · 제목·원칙 문구 · 입력창 · 가이드 · 가상 데이터 고지 | 상단 짙은 남색 바에 흰 글자 "RealField Copilot" / "근거가 있을 때만 답하는 부동산 챗봇 · 숫자는 실거래 데이터베이스 값만 씁니다" / 입력창 "예: 개포동 30평대 요즘 매매가 알려줘" / "보내기" / "질문 가이드 — 구별 법정동" / "로컬 시연 서버는 시험용 가상 데이터를 씁니다(실제 거래가 아님)." | PASS |
 | 2 가이드 칩 건수 | 01_초기화면.png | 은평구 신사동 2 / 강남구 개포동 6 · 대치동 1 · 신사동 1, 구마다 예시 1개 | "서울 은평구" 칩 "신사동 2건", 예시 "은평구 신사동 10평대 요즘 매매가 알려줘" / "서울 강남구" 칩 "개포동 6건" "대치동 1건" "신사동 1건", 예시 "개포동 30평대 요즘 매매가 알려줘" / 구마다 "알림 받기" | PASS |
 | 3 도구 진행 | 02_시세답변.png | deal_facts 실행·결과 칩 | 질문 말풍선 "개포동 30평대 요즘 매매가 알려줘" / 칩 "도구 실행: deal_facts", "결과: 3건 조회" | PASS |
 | 4 답변 수치 | 02_시세답변.png | 3건 · 중위 25억 · 최저 24억 · 최고 27억 5,000만 · 해제 1건 · 기간 2026년 10월~12월 | "서울 강남구 개포동 아파트 전용 99~132㎡(30평대) 매매 실거래는 2026년 10월~2026년 12월 동안 3건이고, 중위 25억 원(최저 24억 원, 최고 27억 5,000만 원)입니다. 해제된 거래 1건은 집계에서 뺐습니다." | PASS |
