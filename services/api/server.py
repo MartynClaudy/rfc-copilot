@@ -13,7 +13,9 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
+import os
 import subprocess
+import threading
 import time
 import uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -26,7 +28,7 @@ from services.alert import alerts
 from services.agent.fake_model import FakeModel
 from services.facts.stats import StatStore
 from services.facts.store import DealStore, load_fixtures
-from services.ingest import press
+from services.ingest import press, rone
 from services.rag.cards import cards_from_stats, cards_from_store
 from services.report.orchestrator import ReportOrchestrator
 from services.rag.region import RegionIndex
@@ -84,6 +86,27 @@ def handle_chat(body: dict, conv: Conversation, send: Callable[[str, dict], None
                   "usage": {"ttft_ms": ttft_ms, "iterations": result.iterations}, "versions": VERSIONS})
 
 
+def start_live_stats(stats: StatStore, today: dt.date, collector=None) -> threading.Thread:
+    """R-ONE 실데이터를 백그라운드로 수집한다(전국·서울·서울 25개 구, 최근 13개월). 끝나기 전에는 지수 소스가 꺼져 있다(AC-63).
+    결과는 건수·코드만 남긴다(키·URL 없음). collector 는 시험에서 바꿔 끼운다."""
+    stats.mode, stats.sync_state = "live", "syncing"
+    y, m = today.year, today.month
+    idx = y * 12 + (m - 1) - 12
+    ym_from, ym_to = f"{idx // 12:04d}{idx % 12 + 1:02d}", f"{y:04d}{m:02d}"
+
+    def run():
+        """수집 1회."""
+        rep = (collector or rone.RoneCollector()).sync_scope(stats, "apt_trade_index", ym_from, ym_to, fetched=today)
+        stats.sync_summary = {"rows": rep.rows, "calls": rep.calls, "failed": len(rep.failed),
+                              "no_data": len(rep.no_data), "stopped": rep.stopped, "stop_code": rep.stop_code,
+                              "period": f"{ym_from}~{ym_to}"}
+        stats.sync_state = "ready" if rep.rows and not rep.stopped else "failed"
+
+    t = threading.Thread(target=run, name="rone-sync", daemon=True)
+    t.start()
+    return t
+
+
 def build_server(host: str = "127.0.0.1", port: int = 8787, today: dt.date | None = None,
                  store: DealStore | None = None) -> ThreadingHTTPServer:
     """서버를 만든다(시작은 호출 측). 저장소를 주지 않으면 시험용 가상 픽스처를 메모리에 적재한다."""
@@ -92,8 +115,10 @@ def build_server(host: str = "127.0.0.1", port: int = 8787, today: dt.date | Non
     if store is None:
         store = DealStore(":memory:")
         load_fixtures(store, FIXTURES)
-    stats = StatStore(store)                              # R-ONE 지수(로컬은 시험용 가상 픽스처, 결정 X12)
-    if fixture_mode:
+    stats = StatStore(store)                              # R-ONE 지수(결정 X12)
+    if os.environ.get("RONE_API_KEY"):                    # 키가 있으면 실데이터(DEV: Key Vault 참조 앱 설정)
+        start_live_stats(stats, today)
+    elif fixture_mode:                                    # 키가 없으면 로컬 시연용 가상 픽스처
         stats.load_fixtures(RONE_FIXTURES, fetched=today)
     press_index = press.PressIndex()                      # 정책브리핑 제1유형 보도자료(로컬은 시험용 가상 픽스처)
     press_index.sync(press.load_fixture_pages(PRESS_FIXTURES),
@@ -131,7 +156,7 @@ def build_server(host: str = "127.0.0.1", port: int = 8787, today: dt.date | Non
             if path == "/v1/guide":
                 return self._json(200, guide.build_guide(store, today))
             if path == "/v1/readyz":
-                return self._json(200, {"status": "ready", "trades": store.count()})
+                return self._json(200, {"status": "ready", "trades": store.count(), "stats": stats.status()})
             if path in ("/", "/index.html"):
                 data = WEB_INDEX.read_bytes()
                 self.send_response(200)

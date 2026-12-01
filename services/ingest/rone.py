@@ -157,6 +157,29 @@ class RoneCollector:
         rep.calls = self.calls
         return rep
 
+    def sync_scope(self, stats, stat_key: str, ym_from: str, ym_to: str, sido_prefix: str = "11",
+                   fetched: dt.date | None = None) -> RoneReport:
+        """실제 분류 목록(SttsApiTblItm)에서 전국 · 시도(sido_prefix) · 그 시도의 시군구를 골라 수집한다(결정 X12 범위: 전국·서울·서울 25개 구)."""
+        from services.common.regions import map_class
+        spec = STAT_TABLES[stat_key]
+        try:
+            items = self._call("SttsApiTblItm", {"Type": "json", "pIndex": 1, "pSize": 1000, "STATBL_ID": spec["statbl_id"]})
+        except _Stop as stop:
+            rep = RoneReport(stopped=True, stop_code=stop.code, calls=self.calls)
+            rep.errors.append(self._clean(f"동기화 중단 {stop.code} — 인증키 {mask_key(self._key)}"))
+            return rep
+        if items["code"] != OK:
+            return RoneReport(failed=[(0, items["code"])], errors=[items["message"]] if items["message"] else [],
+                              calls=self.calls)
+        cls_ids = []
+        for it in items["rows"]:
+            m = map_class(it.get("ITM_FULLNM", ""))
+            code = m.region_code or ""
+            if m.status == "ok" and (m.level == "nation" or code == sido_prefix
+                                     or (m.level == "sgg" and code.startswith(sido_prefix))):
+                cls_ids.append(int(it["ITM_ID"]))
+        return self.sync(stats, stat_key, ym_from, ym_to, cls_ids, fetched=fetched)
+
     def _keep_raw(self, batch_id: str, page: int, res: dict) -> None:
         """원본(행)만 보관한다 — 요청 URL·키는 담지 않는다."""
         if not self.raw_dir:

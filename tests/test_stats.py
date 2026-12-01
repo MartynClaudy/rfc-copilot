@@ -211,3 +211,51 @@ def test_ac63_disabled_source_falls_back_to_deal_facts():
     assert [e["tool"] for e in events if e["event"] == "tool_start"] == ["stat_facts", "deal_facts"]
     assert "지수 데이터를 지금 쓸 수 없어" in res.text and not verify.has_index_numbers(res.text)
     assert verify.extract_amounts(res.text) and res.citations[0]["ref"].startswith("deal_facts:")
+
+
+
+# ── 운영 범위 수집(결정 X12: 전국·서울·서울 25개 구) · 서버 실데이터 모드 ──────────────────
+def _items_body():
+    with (ROOT / "sdd" / "00_sources" / "reference" / "lawd_sgg.csv").open(encoding="utf-8-sig") as f:
+        seoul = [r["시군구명"] for r in csv.DictReader(f) if r["lawd_cd"].startswith("11")]
+    rows = [{"ITM_ID": 500001, "ITM_NM": "전국", "ITM_FULLNM": "전국"},
+            {"ITM_ID": 500008, "ITM_NM": "서울", "ITM_FULLNM": "서울"},
+            {"ITM_ID": 520015, "ITM_NM": "동남권", "ITM_FULLNM": "서울>강남지역>동남권"},
+            {"ITM_ID": 500010, "ITM_NM": "부산", "ITM_FULLNM": "부산"},
+            {"ITM_ID": 531000, "ITM_NM": "중구", "ITM_FULLNM": "부산>중구"}]
+    rows += [{"ITM_ID": 540000 + i, "ITM_NM": n, "ITM_FULLNM": f"서울>권역>세부권>{n}"} for i, n in enumerate(seoul)]
+    return json.dumps({"SttsApiTblItm": [{"head": [{"list_total_count": len(rows)}, {"RESULT": {"CODE": "INFO-000", "MESSAGE": "정상"}}]},
+                                         {"row": rows}]}, ensure_ascii=False)
+
+
+def test_ac54_sync_scope_collects_nation_seoul_and_25_districts_only():
+    _, stats = _stores(enabled=False)
+    asked = []
+
+    def fetch(ep, p, t):
+        if ep == "SttsApiTblItm":
+            return _items_body()
+        asked.append(p["CLS_ID"])
+        return _err("INFO-200")
+    rep = rone.RoneCollector(fetch=fetch, key=SECRET, sleep=lambda s: None).sync_scope(
+        stats, "apt_trade_index", "202512", "202612", fetched=TODAY)
+    assert 500001 in asked and 500008 in asked and len(asked) == 27          # 전국 · 서울 · 서울 25개 구
+    assert 500010 not in asked and 531000 not in asked and 520015 not in asked   # 다른 시도·권역은 범위 밖
+    assert len(rep.no_data) == 27 and rep.failed == []
+
+
+def test_ac63_live_mode_is_disabled_until_sync_finishes_and_reports_without_key():
+    from services.api import server
+    _, stats = _stores(enabled=False)
+    gate = __import__("threading").Event()
+
+    class Slow:
+        def sync_scope(self, st_, *a, **k):
+            gate.wait(5)
+            return rone.RoneReport(rows=0, stopped=True, stop_code="ERROR-290", errors=["인증키 fd66****"], calls=1)
+    t = server.start_live_stats(stats, TODAY, collector=Slow())
+    assert stats.status()["mode"] == "live" and stats.status()["sync_state"] == "syncing"
+    assert stats.stat_facts("11680", "apt_trade_index", "202606", "202611")["reason"] == "source_disabled"
+    gate.set(); t.join(5)
+    s = stats.status()
+    assert s["sync_state"] == "failed" and s["summary"]["stop_code"] == "ERROR-290" and SECRET not in json.dumps(s)

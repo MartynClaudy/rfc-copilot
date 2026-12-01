@@ -90,7 +90,7 @@
     <p class="note">거래 데이터가 있는 법정동만 보여 줍니다. 법정동을 누르면 질문이 채워지고, 예시를 누르면 바로 물어봅니다.</p>
     <div id="guide-list"></div>
   </section>
-  <p class="note">로컬 시연 서버는 시험용 가상 데이터를 씁니다(실제 거래가 아님).</p>
+  <p class="note" id="data-note" data-testid="data-note">로컬 시연 서버는 시험용 가상 데이터를 씁니다(실제 거래가 아님).</p>
 </main>
 <script>
 // 브라우저마다 다른 세션(기억·이관 연속 횟수가 사용자끼리 섞이지 않게). 저장소를 못 쓰면 이번 화면에서만 쓰는 값.
@@ -211,6 +211,18 @@ async function subscribe(lawd) {
 }
 const alertParam = new URLSearchParams(location.search).get('alert');   // 알림 딥링크: ?alert=시군구코드
 if (alertParam) subscribe(alertParam);
+
+// 데이터 출처 안내: 지수가 R-ONE 실데이터면 하단 문구에 그대로 밝힌다(실거래는 아직 시험용 가상 데이터)
+(async () => {
+  try {
+    const r = await (await fetch('/v1/readyz')).json();
+    const m = r.stats && r.stats.mode;
+    const note = document.getElementById('data-note');
+    if (m === 'live') note.textContent = '실거래는 시험용 가상 데이터, 아파트 매매가격지수는 한국부동산원 R-ONE 실데이터입니다'
+      + (r.stats.sync_state === 'ready' ? '.' : ' (수집 중 — 잠시 후 다시 물어봐 주세요).');
+    else if (m === 'fixture') note.textContent = '로컬 시연 서버는 시험용 가상 데이터를 씁니다(실거래·지수 모두 실제 값이 아님).';
+  } catch (e) { /* 안내 문구만 못 바꿀 뿐 화면은 그대로 쓴다 */ }
+})();
 
 const auto = new URLSearchParams(location.search).get('q');
 if (auto) ask(auto);

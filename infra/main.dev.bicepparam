@@ -39,3 +39,6 @@ param apimPublisherEmail = ''
 // 예산(RI-16) — 금액은 결정 전 임시값. 알림 이메일은 비워 둔다(리소스 그룹 Owner 역할에는 알림이 감).
 param monthlyBudgetAmount = 500
 param budgetContactEmails = []
+
+// R-ONE 인증키(D8·X12) — 값은 Key Vault 비밀 'rone-api-key' 에만(런북 "외부 원천 키 등록"). 여기에는 이름만.
+param roneKeySecretName = 'rone-api-key'

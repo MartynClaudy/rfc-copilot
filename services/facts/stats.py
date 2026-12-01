@@ -57,6 +57,9 @@ class StatStore:
         self.conn = deal_store.conn
         self.lock = deal_store.lock
         self.enabled = False
+        self.mode = "off"          # off(소스 없음) · fixture(시험용 가상) · live(R-ONE 실데이터)
+        self.sync_state = ""       # live 일 때: syncing · ready · failed
+        self.sync_summary: dict = {}
         with self.lock:
             for sql in _SCHEMA:
                 self.conn.execute(sql)
@@ -92,8 +95,14 @@ class StatStore:
             self.enabled = True
         return n
 
+    def status(self) -> dict:
+        """상태 점검용(/v1/readyz) — 모드·수집 상태·행 수. 키·URL 은 담지 않는다."""
+        return {"mode": self.mode, "enabled": self.enabled, "sync_state": self.sync_state,
+                "rows": self.count(), "summary": self.sync_summary}
+
     def load_fixtures(self, folder: Path, fetched: dt.date) -> int:
         """시험용 가상 픽스처(실제 응답과 같은 구조)를 적재한다(로컬 시연·시험)."""
+        self.mode = "fixture"
         total = 0
         for path in sorted(Path(folder).glob("*.json")):
             res = parse_body("SttsApiTblData", path.read_text(encoding="utf-8"))

@@ -113,3 +113,16 @@ def test_optional_data_services_default_on_and_dev_off():
     for res in ("resource pg ", "resource redis ", "resource redisAccess ", "module redisPe "):
         head = data[data.index(res):data.index("{", data.index(res))]
         assert "if (enable" in head, res
+
+
+
+def test_external_api_key_is_key_vault_reference_only():
+    """R-ONE 키는 앱 설정에 Key Vault 참조로만 들어가고, IaC 어디에도 값이 없다(결정 X12 · RTB-6)."""
+    main = _b("main.bicep")
+    assert "RONE_API_KEY: '@Microsoft.KeyVault(SecretUri=${security.outputs.uri}secrets/${roneKeySecretName}/)'" in main
+    assert "param roneKeySecretName string = ''" in main and "empty(roneKeySecretName) ? {}" in main   # 이름이 없으면 설정도 없음
+    dev = _b("main.dev.bicepparam")
+    assert "param roneKeySecretName = 'rone-api-key'" in dev
+    assert not re.search(r"RONE_API_KEY\s*=|[0-9a-f]{32,}", dev)            # 키 값·긴 16진 문자열 없음
+    app = _b("modules/app.bicep")
+    assert "keyVaultReferenceIdentity: uamiId" in app and "vnetRouteAllEnabled: true" in app   # 참조는 uami·VNet 경유

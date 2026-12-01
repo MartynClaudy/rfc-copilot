@@ -69,6 +69,10 @@ param runnerVmSize string = 'Standard_B2s'
 @description('러너 VM 관리자 SSH 공개 키(공개 키만 — 개인 키는 보관하지 않고 관리는 Run Command 로 한다)')
 param runnerSshPublicKey string = ''
 
+// ── 외부 원천 키(값은 IaC 에 없음 — Key Vault 비밀 이름만) ──────────────────
+@description('R-ONE 인증키가 든 Key Vault 비밀 이름. 비우면 앱 설정을 만들지 않는다(지수 소스 꺼짐 — AC-63)')
+param roneKeySecretName string = ''
+
 // ── 데이터 ─────────────────────────────────────────────────────────
 @description('PostgreSQL 생성 여부(결정 X11 — koreacentral SkuNotAvailable, 리전 접근 대기)')
 param enablePostgres bool = true
@@ -316,7 +320,10 @@ module app 'modules/app.bicep' = {
     workspaceId: monitoring.outputs.workspaceId
     enableAppDiagnostics: enableAppDiagnostics
     // 비밀 아닌 엔드포인트만(키 · 연결 문자열 · 비밀번호 없음). PGUSER 는 Entra 토큰 인증용 주체 이름.
-    endpointSettings: {
+    // 비밀 값은 Key Vault 참조(@Microsoft.KeyVault)로만 — App Service 가 관리 ID(keyVaultReferenceIdentity)로 VNet·PE 를 거쳐 읽는다
+    endpointSettings: union(empty(roneKeySecretName) ? {} : {
+      RONE_API_KEY: '@Microsoft.KeyVault(SecretUri=${security.outputs.uri}secrets/${roneKeySecretName}/)'
+    }, {
       AZURE_OPENAI_ENDPOINT: ai.outputs.openAiEndpoint
       AI_GATEWAY_URL: enableApim ? gateway!.outputs.gatewayUrl : ''
       AZURE_SEARCH_ENDPOINT: ai.outputs.searchEndpoint
@@ -325,7 +332,7 @@ module app 'modules/app.bicep' = {
       STORAGE_BLOB_ENDPOINT: data.outputs.blobEndpoint
       PGHOST: data.outputs.pgFqdn
       PGUSER: identity.outputs.name
-    }
+    })
   }
 }
 
