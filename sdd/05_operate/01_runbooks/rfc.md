@@ -45,6 +45,7 @@ DEV 데모 배포(2026-12-01)는 아래 표준 절차가 아니라 예외 경로
 3. Bicep 파라미터 `roneKeySecretName = 'rone-api-key'`(dev 기본값)로 배포 — **현재 운영 이미지 태그를 `chatApiImage` 로 지정**(안 하면 이미지가 bootstrap 으로 돌아간다)
 4. 확인: `az rest --method get --url …/sites/$WEB/config/configreferences/appsettings/RONE_API_KEY?api-version=2023-12-01` → status `Resolved`(두 슬롯) · 앱 `/v1/readyz` → `stats.mode=live`, `sync_state=ready`
 5. 키를 바꿀 때: 1~2 를 다시 하고 앱을 재시작(참조는 최신 버전을 따른다). 키가 대화·캡처에 노출됐으면 원천 포털에서 재발급부터
+6. **예정 — 실거래가(공공데이터포털) 인증키 재발급: 2026-12-03 데모 시연 이후.** 사유: 작업 중 화면 캡처로 키 원문이 대화에 노출됨(저장소·이력에는 없음 — 2026-12-01 이력 전체 검사 0건). 순서: 포털에서 재발급 → 1번으로 사용자 환경변수 갱신 → 2번으로 Key Vault `molit-api-key` 갱신 → 앱 재시작 → `/v1/readyz` 실거래 live·ready 확인 → 옛 키 폐기 확인
 
 ### 러너 등록(배포 후 1회, 사람 승인)
 결정 X8 의 러너 VM(`rfc-dev-runner-vm` 꼴, main.bicep 출력 `runnerVmName`)은 배포만으로는 러너가 아니다. 등록 토큰은 IaC·저장소에 두지 않는다.
